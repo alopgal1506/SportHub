@@ -6,6 +6,7 @@ from django.http import Http404
 from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
+from .forms import UsuarioForm
 
 # Create your views here.
 def index(request):
@@ -201,6 +202,11 @@ def trabajadores_incidencias(request):
     })   
 
 """
+
+
+def usuario_create(request):
+    formulario=UsuarioForm()
+    return render(request, '')
 
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
