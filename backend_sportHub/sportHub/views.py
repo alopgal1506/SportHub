@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
@@ -203,10 +203,19 @@ def trabajadores_incidencias(request):
 
 """
 
+def crear_usuario(request):
 
-def usuario_create(request):
-    formulario=UsuarioForm()
-    return render(request, '')
+    if request.method == 'POST':
+        formulario = UsuarioForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = UsuarioForm()
+
+    return render(request, 'crear_usuario.html', {'formulario': formulario})
 
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
