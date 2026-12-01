@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
@@ -201,6 +201,14 @@ def trabajadores_incidencias(request):
     })   
 
 """
+
+def usuario_eliminar(request,usuario_id):
+    usuario = Usuario.objects.get(id=usuario_id)
+    try:
+        usuario.delete()
+    except:
+        pass
+    return redirect('index')
 
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)

@@ -14,6 +14,7 @@ urlpatterns = [
    path('notificaciones/<int:id>/', views.notificaciones_usuario, name='notificaciones_usuario'),
    path('trabajadores/descuento/', views.trabajadores_descuento, name='trabajadores_descuento'),
    path('trabajadores/incidencias/', views.trabajadores_incidencias, name='trabajadores_incidencias'),
+   path('usuario/eliminar/<int:usuario_id>',views.usuario_eliminar,name='usuario_eliminar'),
    path('probar-400/', views.probar_400, name='probar_400'),
    path('probar-403/', views.probar_403, name='probar_403'),
    path('probar-404/', views.probar_404, name='probar_404'),
