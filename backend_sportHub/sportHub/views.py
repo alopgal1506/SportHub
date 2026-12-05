@@ -6,7 +6,7 @@ from django.http import Http404
 from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
-from .forms import UsuarioForm
+from .forms import UsuarioForm, DireccionForm, PolideportivoForm, IncidenciaForm, TrabajadorForm, ResuelveForm
 
 # Create your views here.
 def index(request):
@@ -216,6 +216,78 @@ def crear_usuario(request):
         formulario = UsuarioForm()
 
     return render(request, 'crear_usuario.html', {'formulario': formulario})
+
+def crear_direccion(request):
+
+    if request.method == 'POST':
+        formulario = DireccionForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = DireccionForm()
+
+    return render(request, 'crear_direccion.html', {'formulario': formulario})
+
+def crear_polideportivo(request):
+
+    if request.method == 'POST':
+        formulario = PolideportivoForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = PolideportivoForm()
+
+    return render(request, 'crear_polideportivo.html', {'formulario': formulario})
+
+def crear_incidencia(request):
+
+    if request.method == 'POST':
+        formulario = IncidenciaForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = IncidenciaForm()
+
+    return render(request, 'crear_incidencia.html', {'formulario': formulario})
+
+def crear_trabajador(request):
+
+    if request.method == 'POST':
+        formulario = TrabajadorForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = TrabajadorForm()
+
+    return render(request, 'crear_trabajador.html', {'formulario': formulario})
+
+def crear_resolver_incidencia(request):
+
+    if request.method == 'POST':
+        formulario = ResuelveForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = ResuelveForm()
+
+    return render(request, 'crear_resolver_incidencia.html', {'formulario': formulario})
+
+
 
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)

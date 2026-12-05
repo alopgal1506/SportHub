@@ -1,12 +1,9 @@
-<!DOCTYPE html>
-<html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <title>Crear usuario</title>
-</head>
-<body>
+{% extends "base.html" %}
 
-    <h1>Crear usuario</h1>
+{% block cabecera %}
+     <h1>Crear usuario</h1>
+{% endblock %}
+{% block contenido %}
 
     <form method="post">
         {% csrf_token %}
@@ -15,6 +12,4 @@
 
         <button type="submit">Guardar</button>
     </form>
-
-</body>
-</html>
+{% endblock %}

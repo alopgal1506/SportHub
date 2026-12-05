@@ -1,5 +1,5 @@
 from django import forms
-from .models import Usuario, Direccion
+from .models import Usuario, Direccion, Polideportivo, Incidencia, Trabajador, Resuelve
 
 class UsuarioForm(forms.ModelForm):
 
@@ -18,87 +18,135 @@ class UsuarioForm(forms.ModelForm):
         labels = {
             'nombreUsuario': 'Nombre de usuario',
             'nombre': 'Nombre',
-            'correoElectronico': 'ejemplo@gmail.com',
+            'correoElectronico': 'Correo Electrónico',
             'dni': 'DNI',
-            'contrasenia': '.....',
+            'contrasenia': 'Contraseña',
             'telefono': 'Número de teléfono',
-            'fechaAlta': 'dd/MM/YYYY',
+            'fechaAlta': 'Fecha de Alta',
         }
 
         widgets = {
             'contrasenia': forms.PasswordInput(),
             'fechaAlta': forms.DateInput(attrs={'type': 'date'}),
         }
-        
+
 class DireccionForm(forms.ModelForm):
 
-    class Meta:
-        model = Direccion
-        fields = [
-            'codigoPostal',
-            'ciudad',
-            'provincia',
-            'calleNumero',
-        ]
+   class Meta:
+       model = Direccion
+       fields = [
+           'codigoPostal',
+           'ciudad',
+           'provincia',
+           'calleNumero',
+       ]
 
-        labels = {
-            'codigoPostal': 'Código postal',
-            'ciudad': 'Ciudad',
-            'provincia': 'Provincia',
-            'calleNumero': 'Calle y número',
-        }
 
-        widgets = {
-            'calleNumero': forms.Textarea(attrs={'rows': 2}),
-        }
-        
+       labels = {
+           'codigoPostal': 'Código postal',
+           'ciudad': 'Ciudad',
+           'provincia': 'Provincia',
+           'calleNumero': 'Calle y número',
+       }
+
+
+       widgets = {
+           'calleNumero': forms.Textarea(attrs={'rows': 2}),
+       }
+
 class PolideportivoForm(forms.ModelForm):
 
-    class Meta:
-        model = Direccion
-        fields = [
-            'nombre',
-            'descripion',
-            'provincia',
-            'hora_apertura',
-            'hora_cierre',
-            'idDireccion',
-        ]
 
-        labels = {
-            'nombre': 'Nombre del Polideportivo',
-            'descripion': 'Escribe una descripción',
-            'provincia': 'Nombre provincia',
-            'hora_apertura': 'HH:MM',
-            'hora_cierre': 'HH:MM',
-            'idDireccion': 'Seleccione una opción',
+   class Meta:
+       model = Polideportivo
+       fields = [
+           'nombre',
+           'descripcion',
+           'hora_apertura',
+           'hora_cierre',
+           'idUsuario',
+           'idDireccion',
+       ]
+
+
+       labels = {
+           'nombre': 'Nombre',
+           'descripion': 'Descripción',
+           'hora_apertura': 'Hora de Apertura',
+           'hora_cierre': 'Hora de Ciere',
+           'idUsuario':'Usuario',
+           'idDireccion': 'Dirección',
+       }
+
+
+       widgets = {
+           'calleNumero': forms.Textarea(attrs={'rows': 2}),
+       }
+       
+class IncidenciaForm(forms.ModelForm):
+
+   class Meta:
+       model = Incidencia
+       fields = [
+           'titulo',
+           'descripcion',
+           'num_pista',
+           'fecha',
+       ]
+
+
+       labels = {
+           'titulo': 'Titulo',
+           'descripion': 'Descripción',
+           'num_pista': 'Número de pista',
+           'fecha': 'Fecha',
+       }
+
+
+       widgets = {
+            'fecha': forms.DateInput(attrs={'type': 'date'}),       
         }
 
-        widgets = {
-            'calleNumero': forms.Textarea(attrs={'rows': 2}),
-        }
 
 class TrabajadorForm(forms.ModelForm):
-     class Meta:
-            model = Direccion
-            fields = [
-                'codigoDescuento',
-                'puesto',
-                'fechaContratacion',
-                'hora_apertura',
-                'hora_cierre',
-                'idDireccion',
-            ]
-    
-            labels = {
-                'nombre': 'Nombre del Polideportivo',
-                'descripion': 'Escribe una descripción',
-                'provincia': 'Nombre provincia',
-                'hora_apertura': 'HH:MM',
-                'hora_cierre': 'HH:MM',
-                'idDireccion': 'Seleccione una opción',
-            }
-    
-            widgets = {
-                'calleNumero': forms.Textarea(attrs={'rows': 2}),
-            }
+    class Meta:
+           model = Trabajador
+           fields = [
+               'codigoDescuento',
+               'puesto',
+               'fechaContratacion',
+               'descuento',
+           ]
+  
+           labels = {
+               'codigoDescuento': 'Código de descuento',
+               'puesto': 'Puesto',
+               'fechaContratacion': 'Fecha de contratación',
+               'descuento':'Descuento'
+           }
+  
+           widgets = {
+               'fechaContratacion': forms.DateInput(attrs={'type': 'date'}),  
+           }
+
+class ResuelveForm(forms.ModelForm):
+    class Meta:
+           model = Resuelve
+           fields = [
+               'idUsuario',
+               'idIncidencia',
+               'fecha_resolver',
+               'observaciones',
+           ]
+  
+           labels = {
+               'idUsuario': 'Usuario',
+               'idIncidencia': 'Incidencia',
+               'fecha_resolver': 'Fecha resuelta',
+               'observaciones':'Observaciones'
+           }
+  
+           widgets = {
+               'fecha_resolver': forms.DateInput(attrs={'type': 'date'}),  
+           }
+
