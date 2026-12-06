@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Usuarios</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% for usuario in usuarios %}
+        <div class="fila-usuario">
+            <span>{{ usuario }}</span>
+            <a href="{% url 'usuario_eliminar' usuario.idUsuario %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    {% empty %}
+        <p>No hay usuarios.</p>
+    {% endfor %}
+{% endblock %}

@@ -1,4 +1,4 @@
-from django.shortcuts import redirect, render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
@@ -6,6 +6,8 @@ from django.http import Http404
 from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
+from django.contrib import messages
+from .forms import UsuarioEliminarForm
 
 # Create your views here.
 def index(request):
@@ -202,13 +204,22 @@ def trabajadores_incidencias(request):
 
 """
 
-def usuario_eliminar(request,usuario_id):
-    usuario = Usuario.objects.get(id=usuario_id)
-    try:
+def lista_usuarios(request):
+    usuarios = Usuario.objects.all()
+    return render(request, 'lista_usuarios.html', {'usuarios': usuarios})
+
+
+def usuario_eliminar(request, usuario_id):
+    usuario = get_object_or_404(Usuario, pk=usuario_id)
+
+    if request.method == 'POST':
+        descripcion = str(usuario)
         usuario.delete()
-    except:
-        pass
-    return redirect('index')
+        messages.success(request, f"Usuario eliminado correctamente: {descripcion}")
+        return redirect('lista_usuarios')
+
+    formulario = UsuarioEliminarForm(instance=usuario)
+    return render(request, 'eliminar_usuario.html', {'formulario': formulario, 'usuario': usuario})
 
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
