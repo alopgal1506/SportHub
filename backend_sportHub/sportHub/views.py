@@ -1,4 +1,4 @@
-from django.shortcuts import render
+from django.shortcuts import render, redirect, get_object_or_404
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
@@ -6,6 +6,8 @@ from django.http import Http404
 from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
+from .forms import UsuarioForm, DireccionForm, PolideportivoForm
+from django.contrib import messages
 
 # Create your views here.
 def index(request):
@@ -202,6 +204,57 @@ def trabajadores_incidencias(request):
 
 """
 
+def actualizar_usuario(request, usuario_id):
+    usuario = get_object_or_404(Usuario, pk=usuario_id)
+
+    if request.method == 'POST':
+        formulario = UsuarioForm(request.POST, instance=usuario)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = UsuarioForm(instance=usuario)
+
+    return render(request, 'actualizar_usuario.html', {
+    'formulario': formulario,
+    'usuario': usuario
+})
+
+def actualizar_direccion(request, direccion_id):
+    direccion = get_object_or_404(Direccion, pk=direccion_id)
+
+    if request.method == 'POST':
+        formulario = DireccionForm(request.POST, instance=direccion)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = DireccionForm(instance=direccion)
+
+    return render(request, 'actualizar_direccion.html', {
+    'formulario': formulario,
+    'direccion': direccion
+})
+    
+def actualizar_polideportivo(request, polideportivo_id):
+    polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
+
+    if request.method == 'POST':
+        formulario = PolideportivoForm(request.POST, instance=polideportivo)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = PolideportivoForm(instance=polideportivo)
+
+    return render(request, 'actualizar_polideportivo.html', {
+    'formulario': formulario,
+    'polideportivo': polideportivo
+})
+    
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
 

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar usuario</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_usuario' usuario.pk %}">
+    {% csrf_token %}
+
+    <!-- nombreUsuario -->
+    <div class="mb-4">
+        <label for="{{ formulario.nombreUsuario.id_for_label }}" class="form-label">{{ formulario.nombreUsuario.label }}: </label>
+        <input name="{{ formulario.nombreUsuario.html_name }}"
+               type="text"
+               class="form-control {% if formulario.nombreUsuario.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.nombreUsuario.id_for_label }}"
+               maxlength="{{ formulario.nombreUsuario.field.max_length }}"
+               {% if formulario.nombreUsuario.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.nombreUsuario.value }}{% elif usuario %}{{ formulario.nombreUsuario.value }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.nombreUsuario.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- nombre -->
+    <div class="mb-4">
+        <label for="{{ formulario.nombre.id_for_label }}" class="form-label">{{ formulario.nombre.label }}: </label>
+        <input name="{{ formulario.nombre.html_name }}"
+               type="text"
+               class="form-control {% if formulario.nombre.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.nombre.id_for_label }}"
+               maxlength="{{ formulario.nombre.field.max_length }}"
+               {% if formulario.nombre.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.nombre.value }}{% elif usuario %}{{ formulario.nombre.value }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.nombre.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- apellidos -->
+    <div class="mb-4">
+        <label for="{{ formulario.apellidos.id_for_label }}" class="form-label">{{ formulario.apellidos.label }}: </label>
+        <input name="{{ formulario.apellidos.html_name }}"
+               type="text"
+               class="form-control {% if formulario.apellidos.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.apellidos.id_for_label }}"
+               maxlength="{{ formulario.apellidos.field.max_length }}"
+               {% if formulario.apellidos.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.apellidos.value }}{% elif usuario %}{{ formulario.apellidos.value }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.apellidos.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- correoElectronico -->
+    <div class="mb-4">
+        <label for="{{ formulario.correoElectronico.id_for_label }}" class="form-label">{{ formulario.correoElectronico.label }}: </label>
+        <input name="{{ formulario.correoElectronico.html_name }}"
+               type="email"
+               class="form-control {% if formulario.correoElectronico.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.correoElectronico.id_for_label }}"
+               maxlength="{{ formulario.correoElectronico.field.max_length }}"
+               {% if formulario.correoElectronico.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.correoElectronico.value }}{% elif usuario %}{{ formulario.correoElectronico.value }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.correoElectronico.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- dni -->
+    <div class="mb-4">
+        <label for="{{ formulario.dni.id_for_label }}" class="form-label">{{ formulario.dni.label }}: </label>
+        <input name="{{ formulario.dni.html_name }}"
+               type="text"
+               class="form-control {% if formulario.dni.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.dni.id_for_label }}"
+               maxlength="{{ formulario.dni.field.max_length }}"
+               {% if formulario.dni.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.dni.value }}{% elif usuario %}{{ formulario.dni.value }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.dni.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- contrasenia (nunca se rellena; vacía = no cambiarla) -->
+    <div class="mb-4">
+        <label for="{{ formulario.contrasenia.id_for_label }}" class="form-label">{{ formulario.contrasenia.label }}: </label>
+        <input name="{{ formulario.contrasenia.html_name }}"
+               type="password"
+               class="form-control {% if formulario.contrasenia.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.contrasenia.id_for_label }}"
+               maxlength="{{ formulario.contrasenia.field.max_length }}"
+               {% if formulario.contrasenia.field.required %}required{% endif %}
+        />
+        {% if formulario.contrasenia.help_text %}
+        <div class="form-text">
+            {{ formulario.contrasenia.help_text }}
+        </div>
+        {% endif %}
+        <div class="invalid-feedback">
+            {% for error in formulario.contrasenia.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- telefono -->
+    <div class="mb-4">
+        <label for="{{ formulario.telefono.id_for_label }}" class="form-label">{{ formulario.telefono.label }}: </label>
+        <input name="{{ formulario.telefono.html_name }}"
+               type="text"
+               class="form-control {% if formulario.telefono.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.telefono.id_for_label }}"
+               maxlength="{{ formulario.telefono.field.max_length }}"
+               {% if formulario.telefono.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.telefono.value }}{% elif usuario %}{{ formulario.telefono.value }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.telefono.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <!-- fechaAlta -->
+    <div class="mb-4">
+        <label for="{{ formulario.fechaAlta.id_for_label }}" class="form-label">{{ formulario.fechaAlta.label }}: </label>
+        <input name="{{ formulario.fechaAlta.html_name }}"
+               type="date"
+               class="form-control {% if formulario.fechaAlta.errors %} is-invalid{% elif formulario.is_bound %} is-valid{% endif %}"
+               id="{{ formulario.fechaAlta.id_for_label }}"
+               {% if formulario.fechaAlta.field.required %}required{% endif %}
+               value="{% spaceless %}{% if formulario.is_bound %}{{ formulario.fechaAlta.value }}{% elif usuario %}{{ usuario.fechaAlta|date:'Y-m-d' }}{% endif %}{% endspaceless %}"
+        />
+        <div class="invalid-feedback">
+            {% for error in formulario.fechaAlta.errors %}{{ error }}{% endfor %}
+        </div>
+    </div>
+
+    <button type="submit">Actualizar usuario</button>
+</form>
+{% endblock %}
