@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resoluciones de incidencias</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% for resuelve in resoluciones %}
+        <div class="fila-usuario">
+            <span>{{ resuelve }} ({{ resuelve.fecha_resolver|date:"d/m/Y H:i" }})</span>
+            <a href="{% url 'resuelve_eliminar' resuelve.id %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    {% empty %}
+        <p>No hay resoluciones.</p>
+    {% endfor %}
+{% endblock %}

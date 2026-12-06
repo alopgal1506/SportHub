@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Eliminar trabajador</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">
+        ¿Seguro que quieres eliminar este trabajador? Como un trabajador es también un
+        usuario, se eliminará además su cuenta de usuario y los registros de las
+        incidencias que ha resuelto. El descuento y las incidencias no se borran.
+    </p>
+
+    <form action="{% url 'trabajador_eliminar' trabajador.pk %}" method="post">
+        {% csrf_token %}
+
+        {{ formulario.as_p }}
+
+        <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
+        <a href="{% url 'lista_trabajadores' %}">Cancelar</a>
+    </form>
+{% endblock %}

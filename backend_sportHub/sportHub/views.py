@@ -3,11 +3,11 @@ from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404
-from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia
+from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
 from django.contrib import messages
-from .forms import UsuarioEliminarForm
+from .forms import IncidenciaEliminarForm, PolideportivoEliminarForm, ResuelveEliminarForm,DireccionEliminarForm, TrabajadorEliminarForm, UsuarioEliminarForm
 
 # Create your views here.
 def index(request):
@@ -220,6 +220,93 @@ def usuario_eliminar(request, usuario_id):
 
     formulario = UsuarioEliminarForm(instance=usuario)
     return render(request, 'eliminar_usuario.html', {'formulario': formulario, 'usuario': usuario})
+
+def lista_direcciones(request):
+    direcciones = Direccion.objects.all()
+    return render(request, 'lista_direcciones.html', {'direcciones': direcciones})
+
+
+def direccion_eliminar(request, direccion_id):
+    direccion = get_object_or_404(Direccion, pk=direccion_id)
+
+    if request.method == 'POST':
+        descripcion = str(direccion)
+        direccion.delete()
+        messages.success(request, f"Dirección eliminada correctamente: {descripcion}")
+        return redirect('lista_direcciones')
+
+    formulario = DireccionEliminarForm(instance=direccion)
+    return render(request, 'eliminar_direccion.html', {'formulario': formulario, 'direccion': direccion})
+
+def lista_resuelve(request):
+    resoluciones = Resuelve.objects.select_related('idUsuario', 'idIncidencia')
+    return render(request, 'lista_resuelve.html', {'resoluciones': resoluciones})
+
+
+def resuelve_eliminar(request, resuelve_id):
+    resuelve = get_object_or_404(Resuelve, pk=resuelve_id)
+
+    if request.method == 'POST':
+        descripcion = str(resuelve)
+        resuelve.delete()
+        messages.success(request, f"Resolución eliminada correctamente: {descripcion}")
+        return redirect('lista_resuelve')
+
+    formulario = ResuelveEliminarForm(instance=resuelve)
+    return render(request, 'eliminar_resuelve.html', {'formulario': formulario, 'resuelve': resuelve})
+
+def lista_incidencias(request):
+    incidencias = Incidencia.objects.order_by('-fecha')
+    return render(request, 'lista_incidencias.html', {'incidencias': incidencias})
+
+
+def incidencia_eliminar(request, incidencia_id):
+    incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+
+    if request.method == 'POST':
+        descripcion = str(incidencia)
+        incidencia.delete()
+        messages.success(request, f"Incidencia eliminada correctamente: {descripcion}")
+        return redirect('lista_incidencias')
+
+    formulario = IncidenciaEliminarForm(instance=incidencia)
+    return render(request, 'eliminar_incidencia.html', {'formulario': formulario, 'incidencia': incidencia})
+
+def lista_polideportivos(request):
+    polideportivos = Polideportivo.objects.select_related('idDireccion')
+    return render(request, 'lista_polideportivos.html', {'polideportivos': polideportivos})
+
+
+def polideportivo_eliminar(request, polideportivo_id):
+    polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
+
+    if request.method == 'POST':
+        descripcion = str(polideportivo)
+        polideportivo.delete()
+        messages.success(request, f"Polideportivo eliminado correctamente: {descripcion}")
+        return redirect('lista_polideportivos')
+
+    formulario = PolideportivoEliminarForm(instance=polideportivo)
+    return render(request, 'eliminar_polideportivo.html',
+                  {'formulario': formulario, 'polideportivo': polideportivo})
+
+def lista_trabajadores(request):
+    trabajadores = Trabajador.objects.all()
+    return render(request, 'lista_trabajadores.html', {'trabajadores': trabajadores})
+
+
+def trabajador_eliminar(request, trabajador_id):
+    trabajador = get_object_or_404(Trabajador, pk=trabajador_id)
+
+    if request.method == 'POST':
+        descripcion = str(trabajador)
+        trabajador.delete()
+        messages.success(request, f"Trabajador eliminado correctamente: {descripcion}")
+        return redirect('lista_trabajadores')
+
+    formulario = TrabajadorEliminarForm(instance=trabajador)
+    return render(request, 'eliminar_trabajador.html',
+                  {'formulario': formulario, 'trabajador': trabajador})
 
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
