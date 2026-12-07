@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resultado de la búsqueda</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
+
+    {% for trabajador in trabajadores %}
+        <div class="fila-usuario">
+            <span>{{ trabajador.nombreUsuario }} - {{ trabajador.nombre }} {{ trabajador.apellidos }}
+                  - {{ trabajador.puesto }}<br>
+                  Contratado: {{ trabajador.fechaContratacion|date:"d/m/Y" }} -
+                  Descuento {{ trabajador.descuento.codigo }}
+                  ({% if trabajador.descuento.activo %}activo{% else %}inactivo{% endif %})</span>
+        </div>
+    {% empty %}
+        <p>No se han encontrado trabajadores con esos criterios.</p>
+    {% endfor %}
+
+    <a href="{% url 'buscar_trabajadores' %}">Nueva búsqueda</a>
+{% endblock %}

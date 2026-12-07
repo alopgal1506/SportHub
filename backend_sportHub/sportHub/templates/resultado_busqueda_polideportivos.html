@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resultado de la búsqueda</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
+
+    {% for polideportivo in polideportivos %}
+        <div class="fila-usuario">
+            <span>{{ polideportivo.nombre }} - {{ polideportivo.hora_apertura|time:"H:i" }}
+                  - {{ polideportivo.hora_cierre|time:"H:i" }} - {{ polideportivo.idDireccion.ciudad }}</span>
+        </div>
+    {% empty %}
+        <p>No se han encontrado polideportivos con esos criterios.</p>
+    {% endfor %}
+
+    <a href="{% url 'buscar_polideportivos' %}">Nueva búsqueda</a>
+{% endblock %}

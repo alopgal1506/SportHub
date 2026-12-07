@@ -175,3 +175,86 @@ class BusquedaAvanzadaResuelveForm(forms.Form):
             self.add_error('fecha_desde', 'La fecha no puede ser posterior a hoy.')
 
         return self.cleaned_data
+    
+class BusquedaAvanzadaPolideportivoForm(forms.Form):
+
+    texto = forms.CharField(
+        required=False,
+        label='Nombre o descripción',
+        help_text='Mínimo 3 caracteres',
+    )
+    hora_apertura = forms.TimeField(
+        required=False,
+        label='Hora de apertura',
+        widget=forms.TimeInput(attrs={'type': 'time'}),
+    )
+    hora_cierre = forms.TimeField(
+        required=False,
+        label='Hora de cierre',
+        widget=forms.TimeInput(attrs={'type': 'time'}),
+    )
+
+    def clean(self):
+        super().clean()
+
+        texto = self.cleaned_data.get('texto')
+        hora_apertura = self.cleaned_data.get('hora_apertura')
+        hora_cierre = self.cleaned_data.get('hora_cierre')
+
+        # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
+        if not texto and hora_apertura is None and hora_cierre is None:
+            self.add_error('texto', 'Introduce al menos un valor para buscar.')
+            self.add_error('hora_apertura', 'Introduce al menos un valor para buscar.')
+            self.add_error('hora_cierre', 'Introduce al menos un valor para buscar.')
+
+        # 2) Si se escribe un texto, mínimo 3 caracteres
+        if texto and len(texto) < 3:
+            self.add_error('texto', 'Debes introducir al menos 3 caracteres.')
+
+        # 3) La hora de apertura debe ser anterior a la de cierre
+        if hora_apertura is not None and hora_cierre is not None and hora_apertura >= hora_cierre:
+            self.add_error('hora_apertura', 'La hora de apertura debe ser anterior a la de cierre.')
+            self.add_error('hora_cierre', 'La hora de cierre debe ser posterior a la de apertura.')
+
+        return self.cleaned_data
+    
+class BusquedaAvanzadaTrabajadorForm(forms.Form):
+
+    texto = forms.CharField(
+        required=False,
+        label='Usuario, nombre, apellidos o puesto',
+        help_text='Mínimo 3 caracteres',
+    )
+    descuento_activo = forms.NullBooleanField(
+        required=False,
+        label='Descuento activo',
+        widget=forms.NullBooleanSelect,
+    )
+    fecha_contratacion_desde = forms.DateField(
+        required=False,
+        label='Contratado desde',
+        widget=forms.DateInput(attrs={'type': 'date'}),
+    )
+
+    def clean(self):
+        super().clean()
+
+        texto = self.cleaned_data.get('texto')
+        descuento_activo = self.cleaned_data.get('descuento_activo')
+        fecha_desde = self.cleaned_data.get('fecha_contratacion_desde')
+
+        # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
+        if not texto and descuento_activo is None and fecha_desde is None:
+            self.add_error('texto', 'Introduce al menos un valor para buscar.')
+            self.add_error('descuento_activo', 'Introduce al menos un valor para buscar.')
+            self.add_error('fecha_contratacion_desde', 'Introduce al menos un valor para buscar.')
+
+        # 2) Si se escribe un texto, mínimo 3 caracteres
+        if texto and len(texto) < 3:
+            self.add_error('texto', 'Debes introducir al menos 3 caracteres.')
+
+        # 3) La fecha de contratación no puede ser futura
+        if fecha_desde is not None and fecha_desde > date.today():
+            self.add_error('fecha_contratacion_desde', 'La fecha no puede ser posterior a hoy.')
+
+        return self.cleaned_data

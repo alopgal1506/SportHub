@@ -6,7 +6,7 @@ from django.http import Http404
 from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
-from .forms import BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm, BusquedaAvanzadaResuelveForm, BusquedaAvanzadaUsuarioForm
+from .forms import BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm, BusquedaAvanzadaPolideportivoForm, BusquedaAvanzadaResuelveForm, BusquedaAvanzadaTrabajadorForm, BusquedaAvanzadaUsuarioForm
 
 # Create your views here.
 def index(request):
@@ -341,7 +341,76 @@ def buscar_resoluciones(request):
         formulario = BusquedaAvanzadaResuelveForm(None)
 
     return render(request, 'buscar_resoluciones.html', {'formulario': formulario})
-    
+
+def buscar_polideportivos(request):
+
+    if len(request.GET) > 0:
+        formulario = BusquedaAvanzadaPolideportivoForm(request.GET)
+
+        if formulario.is_valid():
+            mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
+            QSpolideportivos = Polideportivo.objects.select_related('idUsuario', 'idDireccion')
+
+            texto = formulario.cleaned_data.get('texto')
+            hora_apertura = formulario.cleaned_data.get('hora_apertura')
+            hora_cierre = formulario.cleaned_data.get('hora_cierre')
+
+            if texto:
+                QSpolideportivos = QSpolideportivos.filter(
+                    Q(nombre__icontains=texto) | Q(descripcion__icontains=texto))
+                mensaje_busqueda += f"Nombre o descripción que contengan: {texto}\n"
+
+            if hora_apertura is not None:
+                QSpolideportivos = QSpolideportivos.filter(hora_apertura__gte=hora_apertura)
+                mensaje_busqueda += f"Hora de apertura desde: {hora_apertura.strftime('%H:%M')}\n"
+
+            if hora_cierre is not None:
+                QSpolideportivos = QSpolideportivos.filter(hora_cierre__lte=hora_cierre)
+                mensaje_busqueda += f"Hora de cierre hasta: {hora_cierre.strftime('%H:%M')}\n"
+
+            polideportivos = QSpolideportivos.all()
+            return render(request, 'resultado_busqueda_polideportivos.html',
+                          {'polideportivos': polideportivos, 'mensaje_busqueda': mensaje_busqueda})
+    else:
+        formulario = BusquedaAvanzadaPolideportivoForm(None)
+
+    return render(request, 'buscar_polideportivos.html', {'formulario': formulario})
+
+def buscar_trabajadores(request):
+
+    if len(request.GET) > 0:
+        formulario = BusquedaAvanzadaTrabajadorForm(request.GET)
+
+        if formulario.is_valid():
+            mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
+            QStrabajadores = Trabajador.objects.select_related('descuento')
+
+            texto = formulario.cleaned_data.get('texto')
+            descuento_activo = formulario.cleaned_data.get('descuento_activo')
+            fecha_desde = formulario.cleaned_data.get('fecha_contratacion_desde')
+
+            if texto:
+                QStrabajadores = QStrabajadores.filter(
+                    Q(nombreUsuario__icontains=texto) | Q(nombre__icontains=texto) |
+                    Q(apellidos__icontains=texto) | Q(puesto__icontains=texto))
+                mensaje_busqueda += f"Usuario, nombre, apellidos o puesto que contengan: {texto}\n"
+
+            if descuento_activo is not None:
+                QStrabajadores = QStrabajadores.filter(descuento__activo=descuento_activo)
+                mensaje_busqueda += f"Descuento activo: {'Sí' if descuento_activo else 'No'}\n"
+
+            if fecha_desde is not None:
+                QStrabajadores = QStrabajadores.filter(fechaContratacion__gte=fecha_desde)
+                mensaje_busqueda += f"Contratado desde: {fecha_desde.strftime('%d/%m/%Y')}\n"
+
+            trabajadores = QStrabajadores.all()
+            return render(request, 'resultado_busqueda_trabajadores.html',
+                          {'trabajadores': trabajadores, 'mensaje_busqueda': mensaje_busqueda})
+    else:
+        formulario = BusquedaAvanzadaTrabajadorForm(None)
+
+    return render(request, 'buscar_trabajadores.html', {'formulario': formulario})
+
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
 
