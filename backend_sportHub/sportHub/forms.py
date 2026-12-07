@@ -52,17 +52,18 @@ class BusquedaAvanzadaUsuarioForm(forms.Form):
     
 class BusquedaAvanzadaDireccionForm(forms.Form):
 
-    titulo = forms.CharField(
+    ciudad = forms.CharField(
         required=False,
-        label='titulo',
+        label='Ciudad',
+        help_text='Mínimo 3 caracteres',
+        widget=forms.TextInput(attrs={'placeholder': 'Ej: Sevilla'}),
+    )
+    provincia = forms.CharField(
+        required=False,
+        label='Provincia',
         help_text='Mínimo 3 caracteres',
     )
-    descripcion = forms.CharField(
-        required=False,
-        label='descripcion',
-        help_text='Mínimo 3 caracteres',
-    )
-    num_pista = forms.IntegerField(
+    codigo_postal = forms.IntegerField(
         required=False,
         label='Código postal',
         widget=forms.NumberInput(attrs={'min': 1, 'max': 99999}),
@@ -71,25 +72,25 @@ class BusquedaAvanzadaDireccionForm(forms.Form):
     def clean(self):
         super().clean()
 
-        titulo = self.cleaned_data.get('titulo')
-        descripcion = self.cleaned_data.get('descripcion')
-        num_pista = self.cleaned_data.get('num_pista')
+        ciudad = self.cleaned_data.get('ciudad')
+        provincia = self.cleaned_data.get('provincia')
+        codigo_postal = self.cleaned_data.get('codigo_postal')
 
         # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
-        if not titulo and not descripcion and num_pista is None:
-            self.add_error('titulo', 'Introduce al menos un valor para buscar.')
-            self.add_error('descripcion', 'Introduce al menos un valor para buscar.')
-            self.add_error('num_pista', 'Introduce al menos un valor para buscar.')
+        if not ciudad and not provincia and codigo_postal is None:
+            self.add_error('ciudad', 'Introduce al menos un valor para buscar.')
+            self.add_error('provincia', 'Introduce al menos un valor para buscar.')
+            self.add_error('codigo_postal', 'Introduce al menos un valor para buscar.')
 
-        # 2) Si se escribe titulo o descripcion, mínimo 3 caracteres
-        if titulo and len(titulo) < 3:
-            self.add_error('titulo', 'Debes introducir al menos 3 caracteres.')
-        if descripcion and len(descripcion) < 3:
-            self.add_error('descripcion', 'Debes introducir al menos 3 caracteres.')
+        # 2) Si se escribe ciudad o provincia, mínimo 3 caracteres
+        if ciudad and len(ciudad) < 3:
+            self.add_error('ciudad', 'Debes introducir al menos 3 caracteres.')
+        if provincia and len(provincia) < 3:
+            self.add_error('provincia', 'Debes introducir al menos 3 caracteres.')
 
-        # 3) El código postal tiene como máximo 5 cifras y es positivo
-        if num_pista is not None and not (1 <= num_pista <= 99999):
-            self.add_error('num_pista', 'El código postal debe tener entre 1 y 5 cifras.')
+        # 3) El código postal es positivo y tiene como máximo 5 cifras
+        if codigo_postal is not None and not (1 <= codigo_postal <= 99999):
+            self.add_error('codigo_postal', 'El código postal debe tener entre 1 y 5 cifras.')
 
         return self.cleaned_data
 
