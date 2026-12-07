@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar Trabajador</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_trabajador' trabajador.pk %}">     
+    {% csrf_token %}
+
+<p>
+    {{ formulario.codigoDescuento.label_tag }}
+    {{ formulario.codigoDescuento }}
+    {{ formulario.codigoDescuento.errors }}
+</p>
+
+<p>
+    {{ formulario.puesto.label_tag }}
+    {{ formulario.puesto }}
+    {{ formulario.puesto.errors }}
+</p>
+
+<p>
+    {{ formulario.fechaContratacion.label_tag }}
+    {{ formulario.fechaContratacion }}
+    {{ formulario.fechaContratacion.errors }}
+</p>
+
+<p>
+    {{ formulario.descuento.label_tag }}
+    {{ formulario.descuento }}
+    {{ formulario.descuento.errors }}
+</p>
+
+<button type="submit">Actualizar trabajador</button>
+
+</form>
+{% endblock %}

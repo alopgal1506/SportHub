@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar Incidencia</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_incidencia' incidencia.pk %}">     
+    {% csrf_token %}
+
+<p>
+    {{ formulario.titulo.label_tag }}
+    {{ formulario.titulo }}
+    {{ formulario.titulo.errors }}
+</p>
+
+<p>
+    {{ formulario.descripcion.label_tag }}
+    {{ formulario.descripcion }}
+    {{ formulario.descripcion.errors }}
+</p>
+
+<p>
+    {{ formulario.num_pista.label_tag }}
+    {{ formulario.num_pista }}
+    {{ formulario.num_pista.errors }}
+</p>
+
+<p>
+    {{ formulario.fecha.label_tag }}
+    {{ formulario.fecha }}
+    {{ formulario.fecha.errors }}
+</p>
+
+<button type="submit">Actualizar incidencia</button>
+
+</form>
+{% endblock %}

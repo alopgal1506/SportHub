@@ -1,5 +1,7 @@
 from django import forms
-from .models import Usuario, Direccion, Polideportivo
+from .models import Usuario, Direccion, Polideportivo, Incidencia, Trabajador, Resuelve
+from django.utils import timezone
+from datetime import date
 
 
 class UsuarioForm(forms.ModelForm):
@@ -141,6 +143,8 @@ class PolideportivoForm(forms.ModelForm):
 
         widgets = {
             'descripcion': forms.Textarea(attrs={'rows': 2}),
+            'hora_apertura': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'hora_cierre': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
         }
 
     def clean(self):
@@ -151,7 +155,172 @@ class PolideportivoForm(forms.ModelForm):
         # Comprobamos que no exista otro polideportivo con ese nombre
         polideportivo = Polideportivo.objects.filter(nombre=nombre).first()
 
-        if (not (nombre is None
-                    or (not self.instance is None and nombre.pk == self.instance.pk))):
+        if (not (polideportivo is None
+                    or (not self.instance is None and polideportivo.pk == self.instance.pk))):
                    self.add_error('nombre', 'Ya existe un polideportivo con ese nombre')
         return self.cleaned_data
+
+
+class IncidenciaForm(forms.ModelForm):
+
+    class Meta:
+        model = Incidencia
+        fields = ['titulo', 'descripcion', 'num_pista', 'fecha']
+
+        labels = {
+            'titulo': 'Título',
+            'descripcion': 'Descripción',
+            'num_pista': 'Número de pista',
+            'fecha': 'Fecha',
+        }
+
+        widgets = {
+            'descripcion': forms.Textarea(attrs={'rows': 3}),
+            'fecha': forms.DateTimeInput(attrs={'type': 'datetime-local'},format='%Y-%m-%dT%H:%M'),
+        }
+
+    def clean(self):
+        super().clean()
+
+        titulo = self.cleaned_data.get('titulo')
+        descripcion = self.cleaned_data.get('descripcion')
+        num_pista = self.cleaned_data.get('num_pista')
+        fecha = self.cleaned_data.get('fecha')
+
+        # El título debe tener al menos 5 caracteres
+        if titulo and len(titulo.strip()) < 5:
+            self.add_error('titulo', 'El título debe tener al menos 5 caracteres')
+
+        # La descripción debe tener al menos 10 caracteres
+        if descripcion and len(descripcion.strip()) < 10:
+            self.add_error('descripcion', 'La descripción debe tener al menos 10 caracteres')
+
+        # El número de pista debe ser positivo
+        if num_pista is not None and num_pista <= 0:
+            self.add_error('num_pista', 'El número de pista debe ser mayor que 0')
+
+        # La fecha no puede ser futura
+        if fecha and fecha > timezone.now():
+            self.add_error('fecha', 'La fecha no puede ser posterior a la actual')
+
+        return self.cleaned_data
+    
+class TrabajadorForm(forms.ModelForm):
+
+    class Meta:
+        model = Trabajador
+        fields = [
+            'codigoDescuento',
+            'puesto',
+            'fechaContratacion',
+            'descuento',
+        ]
+
+        labels = {
+            'codigoDescuento': 'Código de descuento',
+            'puesto': 'Puesto',
+            'fechaContratacion': 'Fecha de contratación',
+            'descuento': 'Descuento',
+        }
+
+        widgets = {
+            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+    def clean(self):
+        super().clean()
+
+        codigo = self.cleaned_data.get('codigoDescuento')
+        puesto = self.cleaned_data.get('puesto')
+        fecha = self.cleaned_data.get('fechaContratacion')
+        descuento = self.cleaned_data.get('descuento')
+
+        # El código no puede estar repetido en otro trabajador
+        trabajadorCodigo = Trabajador.objects.filter(codigoDescuento=codigo).first()
+        if (not (trabajadorCodigo is None
+                 or (self.instance is not None and trabajadorCodigo.pk == self.instance.pk))):
+            self.add_error('codigoDescuento', 'Ya existe un trabajador con ese código de descuento')
+
+        # El código debe tener al menos 4 caracteres y sin espacios
+        if codigo and (len(codigo) < 4 or ' ' in codigo):
+            self.add_error('codigoDescuento', 'El código debe tener al menos 4 caracteres y no contener espacios')
+
+        # El puesto no puede contener números
+        if puesto and any(c.isdigit() for c in puesto):
+            self.add_error('puesto', 'El puesto no puede contener números')
+
+        # La fecha de contratación no puede ser futura
+        if fecha and fecha > date.today():
+            self.add_error('fechaContratacion', 'La fecha de contratación no puede ser futura')
+
+        # No puede contratarse antes de darse de alta como usuario
+        if fecha and self.instance.pk and fecha < self.instance.fechaAlta:
+            self.add_error('fechaContratacion', 'No puede ser anterior a la fecha de alta del usuario')
+
+        # El descuento asignado debe estar activo
+        if descuento and not descuento.activo:
+            self.add_error('descuento', 'El descuento seleccionado no está activo')
+
+        return self.cleaned_data
+
+class ResuelveForm(forms.ModelForm):
+
+    class Meta:
+        model = Resuelve
+        fields = [
+            'idUsuario',
+            'idIncidencia',
+            'fecha_resolver',
+            'observaciones',
+        ]
+
+        labels = {
+            'idUsuario': 'Trabajador',
+            'idIncidencia': 'Incidencia',
+            'fecha_resolver': 'Fecha resuelta',
+            'observaciones': 'Observaciones',
+        }
+
+        widgets = {
+            'fecha_resolver': forms.DateTimeInput(
+                attrs={'type': 'datetime-local'},
+                format='%Y-%m-%dT%H:%M'
+            ),
+            'observaciones': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def clean(self):
+        super().clean()
+
+        trabajador = self.cleaned_data.get('idUsuario')
+        incidencia = self.cleaned_data.get('idIncidencia')
+        fecha = self.cleaned_data.get('fecha_resolver')
+        observaciones = self.cleaned_data.get('observaciones')
+
+        # El trabajador no puede resolver dos veces la misma incidencia
+        if trabajador and incidencia:
+            repetida = Resuelve.objects.filter(
+                idUsuario=trabajador, idIncidencia=incidencia
+            ).exclude(pk=self.instance.pk).exists()
+            if repetida:
+                self.add_error('idIncidencia', 'Este trabajador ya ha resuelto esta incidencia')
+
+        # La fecha de resolución no puede ser futura
+        if fecha and fecha > timezone.now():
+            self.add_error('fecha_resolver', 'La fecha de resolución no puede ser futura')
+
+        # No se puede resolver antes de que se creara la incidencia
+        if fecha and incidencia and fecha < incidencia.fecha:
+            self.add_error('fecha_resolver', 'No puede ser anterior a la fecha de la incidencia')
+
+        # No se puede resolver antes de ser contratado
+        if fecha and trabajador and fecha.date() < trabajador.fechaContratacion:
+            self.add_error('fecha_resolver', 'No puede ser anterior a la fecha de contratación del trabajador')
+
+        # Si hay observaciones, que tengan un mínimo de contenido
+        if observaciones and len(observaciones.strip()) < 5:
+            self.add_error('observaciones', 'Las observaciones deben tener al menos 5 caracteres')
+
+        return self.cleaned_data
+
+           
