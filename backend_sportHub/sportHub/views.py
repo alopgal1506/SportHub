@@ -1,11 +1,12 @@
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404
-from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia
+from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
 from django.db.models import Q
 from django.db.models import Prefetch
+from .forms import BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm, BusquedaAvanzadaResuelveForm, BusquedaAvanzadaUsuarioForm
 
 # Create your views here.
 def index(request):
@@ -201,7 +202,146 @@ def trabajadores_incidencias(request):
     })   
 
 """
+def buscar_usuarios(request):
 
+    if len(request.GET) > 0:
+        formulario = BusquedaAvanzadaUsuarioForm(request.GET)
+
+        if formulario.is_valid():
+            mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
+            QSusuarios = Usuario.objects.all()
+
+            texto = formulario.cleaned_data.get('texto')
+            tipo = formulario.cleaned_data.get('tipo')
+            fecha_desde = formulario.cleaned_data.get('fecha_alta_desde')
+
+            if texto:
+                QSusuarios = QSusuarios.filter(
+                    Q(nombreUsuario__icontains=texto) | Q(nombre__icontains=texto) |
+                    Q(apellidos__icontains=texto) | Q(correoElectronico__icontains=texto))
+                mensaje_busqueda += f"Nombre, apellidos, usuario o correo que contenga: {texto}\n"
+
+            if tipo == 'administrador':
+                QSusuarios = QSusuarios.filter(administrador__isnull=False)
+            elif tipo == 'trabajador':
+                QSusuarios = QSusuarios.filter(trabajador__isnull=False)
+            elif tipo == 'normal':
+                QSusuarios = QSusuarios.filter(administrador__isnull=True, trabajador__isnull=True)
+            if tipo:
+                mensaje_busqueda += f"Tipo de usuario: {tipo}\n"
+
+            if fecha_desde:
+                QSusuarios = QSusuarios.filter(fechaAlta__gte=fecha_desde)
+                mensaje_busqueda += f"Dado de alta desde: {fecha_desde.strftime('%d/%m/%Y')}\n"
+
+            usuarios = QSusuarios.all()
+            return render(request, 'resultado_busqueda_usuarios.html',
+                          {'usuarios': usuarios, 'mensaje_busqueda': mensaje_busqueda})
+    else:
+        formulario = BusquedaAvanzadaUsuarioForm(None)
+
+    return render(request, 'buscar_usuario.html', {'formulario': formulario})
+
+def buscar_direcciones(request):
+
+    if len(request.GET) > 0:
+        formulario = BusquedaAvanzadaDireccionForm(request.GET)
+
+        if formulario.is_valid():
+            mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
+            QSdirecciones = Direccion.objects.all()
+
+            ciudad = formulario.cleaned_data.get('ciudad')
+            provincia = formulario.cleaned_data.get('provincia')
+            codigo_postal = formulario.cleaned_data.get('codigo_postal')
+
+            if ciudad:
+                QSdirecciones = QSdirecciones.filter(ciudad__icontains=ciudad)
+                mensaje_busqueda += f"Ciudad que contenga: {ciudad}\n"
+
+            if provincia:
+                QSdirecciones = QSdirecciones.filter(provincia__icontains=provincia)
+                mensaje_busqueda += f"Provincia que contenga: {provincia}\n"
+
+            if codigo_postal is not None:
+                QSdirecciones = QSdirecciones.filter(codigoPostal=codigo_postal)
+                mensaje_busqueda += f"Código postal: {codigo_postal}\n"
+
+            direcciones = QSdirecciones.all()
+            return render(request, 'resultado_busqueda_direcciones.html',
+                          {'direcciones': direcciones, 'mensaje_busqueda': mensaje_busqueda})
+    else:
+        formulario = BusquedaAvanzadaDireccionForm(None)
+
+    return render(request, 'buscar_direcciones.html', {'formulario': formulario})
+
+def buscar_incidencias(request):
+
+    if len(request.GET) > 0:
+        formulario = BusquedaAvanzadaIncidenciaForm(request.GET)
+
+        if formulario.is_valid():
+            mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
+            QSincidencias = Incidencia.objects.all()
+
+            texto = formulario.cleaned_data.get('texto')
+            num_pista = formulario.cleaned_data.get('num_pista')
+            fecha_desde = formulario.cleaned_data.get('fecha_desde')
+
+            if texto:
+                QSincidencias = QSincidencias.filter(
+                    Q(titulo__icontains=texto) | Q(descripcion__icontains=texto))
+                mensaje_busqueda += f"Título o descripción que contengan: {texto}\n"
+
+            if num_pista is not None:
+                QSincidencias = QSincidencias.filter(num_pista=num_pista)
+                mensaje_busqueda += f"Número de pista: {num_pista}\n"
+
+            if fecha_desde is not None:
+                QSincidencias = QSincidencias.filter(fecha__gte=fecha_desde)
+                mensaje_busqueda += f"Fecha desde: {fecha_desde.strftime('%d/%m/%Y %H:%M')}\n"
+
+            incidencias = QSincidencias.all()
+            return render(request, 'resultado_busqueda_incidencias.html',
+                          {'incidencias': incidencias, 'mensaje_busqueda': mensaje_busqueda})
+    else:
+        formulario = BusquedaAvanzadaIncidenciaForm(None)
+
+    return render(request, 'buscar_incidencias.html', {'formulario': formulario})
+
+def buscar_resoluciones(request):
+
+    if len(request.GET) > 0:
+        formulario = BusquedaAvanzadaResuelveForm(request.GET)
+
+        if formulario.is_valid():
+            mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
+            QSresoluciones = Resuelve.objects.select_related('idUsuario', 'idIncidencia')
+
+            texto = formulario.cleaned_data.get('texto')
+            trabajador = formulario.cleaned_data.get('trabajador')
+            fecha_desde = formulario.cleaned_data.get('fecha_desde')
+
+            if texto:
+                QSresoluciones = QSresoluciones.filter(observaciones__icontains=texto)
+                mensaje_busqueda += f"Observaciones que contengan: {texto}\n"
+
+            if trabajador is not None:
+                QSresoluciones = QSresoluciones.filter(idUsuario=trabajador)
+                mensaje_busqueda += f"Trabajador: {trabajador.nombreUsuario}\n"
+
+            if fecha_desde is not None:
+                QSresoluciones = QSresoluciones.filter(fecha_resolver__date__gte=fecha_desde)
+                mensaje_busqueda += f"Resuelta desde: {fecha_desde.strftime('%d/%m/%Y')}\n"
+
+            resoluciones = QSresoluciones.all()
+            return render(request, 'resultado_busqueda_resoluciones.html',
+                          {'resoluciones': resoluciones, 'mensaje_busqueda': mensaje_busqueda})
+    else:
+        formulario = BusquedaAvanzadaResuelveForm(None)
+
+    return render(request, 'buscar_resoluciones.html', {'formulario': formulario})
+    
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
 

@@ -1,1 +1,177 @@
 from django import forms
+from datetime import date, datetime
+from .models import Trabajador
+
+class BusquedaAvanzadaUsuarioForm(forms.Form):
+    TIPOS = [
+        ('', 'Todos'),
+        ('administrador', 'Administrador'),
+        ('trabajador', 'Trabajador'),
+        ('normal', 'Usuario normal'),
+    ]
+
+    texto = forms.CharField(
+        required=False,
+        label='Nombre, apellidos, usuario o correo',
+        help_text='Mínimo 3 caracteres',
+    )
+    tipo = forms.ChoiceField(
+        choices=TIPOS,
+        required=False,
+        label='Tipo de usuario',
+        widget=forms.RadioSelect,
+    )
+    fecha_alta_desde = forms.DateField(
+        required=False,
+        label='Dado de alta desde',
+        widget=forms.SelectDateWidget(years=range(2024, date.today().year + 1)),
+    )
+
+    def clean(self):
+        super().clean()
+
+        texto = self.cleaned_data.get('texto')
+        tipo = self.cleaned_data.get('tipo')
+        fecha_desde = self.cleaned_data.get('fecha_alta_desde')
+
+        # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
+        if not texto and not tipo and not fecha_desde:
+            self.add_error('texto', 'Introduce al menos un valor para buscar.')
+            self.add_error('tipo', 'Introduce al menos un valor para buscar.')
+            self.add_error('fecha_alta_desde', 'Introduce al menos un valor para buscar.')
+
+        # 2) Si se escribe un texto, mínimo 3 caracteres
+        if texto and len(texto) < 3:
+            self.add_error('texto', 'Debes introducir al menos 3 caracteres.')
+
+        # 3) La fecha de alta no puede ser futura
+        if fecha_desde and fecha_desde > date.today():
+            self.add_error('fecha_alta_desde', 'La fecha no puede ser posterior a hoy.')
+
+        return self.cleaned_data
+    
+class BusquedaAvanzadaDireccionForm(forms.Form):
+
+    titulo = forms.CharField(
+        required=False,
+        label='titulo',
+        help_text='Mínimo 3 caracteres',
+    )
+    descripcion = forms.CharField(
+        required=False,
+        label='descripcion',
+        help_text='Mínimo 3 caracteres',
+    )
+    num_pista = forms.IntegerField(
+        required=False,
+        label='Código postal',
+        widget=forms.NumberInput(attrs={'min': 1, 'max': 99999}),
+    )
+
+    def clean(self):
+        super().clean()
+
+        titulo = self.cleaned_data.get('titulo')
+        descripcion = self.cleaned_data.get('descripcion')
+        num_pista = self.cleaned_data.get('num_pista')
+
+        # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
+        if not titulo and not descripcion and num_pista is None:
+            self.add_error('titulo', 'Introduce al menos un valor para buscar.')
+            self.add_error('descripcion', 'Introduce al menos un valor para buscar.')
+            self.add_error('num_pista', 'Introduce al menos un valor para buscar.')
+
+        # 2) Si se escribe titulo o descripcion, mínimo 3 caracteres
+        if titulo and len(titulo) < 3:
+            self.add_error('titulo', 'Debes introducir al menos 3 caracteres.')
+        if descripcion and len(descripcion) < 3:
+            self.add_error('descripcion', 'Debes introducir al menos 3 caracteres.')
+
+        # 3) El código postal tiene como máximo 5 cifras y es positivo
+        if num_pista is not None and not (1 <= num_pista <= 99999):
+            self.add_error('num_pista', 'El código postal debe tener entre 1 y 5 cifras.')
+
+        return self.cleaned_data
+
+class BusquedaAvanzadaIncidenciaForm(forms.Form):
+
+    texto = forms.CharField(
+        required=False,
+        label='Título o descripción',
+        help_text='Mínimo 3 caracteres',
+    )
+    num_pista = forms.IntegerField(
+        required=False,
+        label='Número de pista',
+    )
+    fecha_desde = forms.DateTimeField(
+        required=False,
+        label='Fecha desde',
+        widget=forms.DateTimeInput(attrs={'type': 'datetime-local'}),
+    )
+
+    def clean(self):
+        super().clean()
+
+        texto = self.cleaned_data.get('texto')
+        num_pista = self.cleaned_data.get('num_pista')
+        fecha_desde = self.cleaned_data.get('fecha_desde')
+
+        # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
+        if not texto and num_pista is None and fecha_desde is None:
+            self.add_error('texto', 'Introduce al menos un valor para buscar.')
+            self.add_error('num_pista', 'Introduce al menos un valor para buscar.')
+            self.add_error('fecha_desde', 'Introduce al menos un valor para buscar.')
+
+        # 2) Si se escribe un texto, mínimo 3 caracteres
+        if texto and len(texto) < 3:
+            self.add_error('texto', 'Debes introducir al menos 3 caracteres.')
+
+        # 3) La fecha no puede ser futura
+        if fecha_desde is not None and fecha_desde > datetime.now():
+            self.add_error('fecha_desde', 'La fecha no puede ser posterior a hoy.')
+
+        return self.cleaned_data
+    
+class BusquedaAvanzadaResuelveForm(forms.Form):
+
+    texto = forms.CharField(
+        required=False,
+        label='Observaciones',
+        help_text='Mínimo 3 caracteres',
+    )
+    trabajador = forms.ModelChoiceField(
+        queryset=Trabajador.objects.all(),
+        required=False,
+        label='Trabajador',
+        empty_label='Todos los trabajadores',
+        widget=forms.Select,
+    )
+    fecha_desde = forms.DateField(
+        required=False,
+        label='Resuelta desde',
+        widget=forms.DateInput(attrs={'type': 'date'}),
+    )
+
+    def clean(self):
+        super().clean()
+
+        texto = self.cleaned_data.get('texto')
+        trabajador = self.cleaned_data.get('trabajador')
+        fecha_desde = self.cleaned_data.get('fecha_desde')
+
+        # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
+        if not texto and trabajador is None and fecha_desde is None:
+            self.add_error('texto', 'Introduce al menos un valor para buscar.')
+            self.add_error('trabajador', 'Introduce al menos un valor para buscar.')
+            self.add_error('fecha_desde', 'Introduce al menos un valor para buscar.')
+
+        # 2) Si se escribe un texto, mínimo 3 caracteres
+        if texto and len(texto) < 3:
+            self.add_error('texto', 'Debes introducir al menos 3 caracteres.')
+
+        # 3) La fecha no puede ser futura
+        if fecha_desde is not None and fecha_desde > date.today():
+            self.add_error('fecha_desde', 'La fecha no puede ser posterior a hoy.')
+
+        return self.cleaned_data

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resultado de la búsqueda</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
+
+    {% for incidencia in incidencias %}
+        <div class="fila-usuario">
+            <span>{{ incidencia.titulo }} - pista {{ incidencia.num_pista }}
+                  ({{ incidencia.fecha|date:"d/m/Y H:i" }})<br>{{ incidencia.descripcion }}</span>
+        </div>
+    {% empty %}
+        <p>No se han encontrado incidencias con esos criterios.</p>
+    {% endfor %}
+
+    <a href="{% url 'buscar_incidencias' %}">Nueva búsqueda</a>
+{% endblock %}

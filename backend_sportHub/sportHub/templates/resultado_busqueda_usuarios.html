@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resultado de la búsqueda</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
+
+    {% for usuario in usuarios %}
+        <div class="fila-usuario">
+            <span>{{ usuario.nombreUsuario }} - {{ usuario.nombre }} {{ usuario.apellidos }}
+                  ({{ usuario.correoElectronico }}) - alta: {{ usuario.fechaAlta|date:"d/m/Y" }}</span>
+        </div>
+    {% empty %}
+        <p>No se han encontrado usuarios con esos criterios.</p>
+    {% endfor %}
+
+    <a href="{% url 'buscar_usuarios' %}">Nueva búsqueda</a>
+{% endblock %}

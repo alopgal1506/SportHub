@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resultado de la búsqueda</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
+
+    {% for resuelve in resoluciones %}
+        <div class="fila-usuario">
+            <span>{{ resuelve }} ({{ resuelve.fecha_resolver|date:"d/m/Y H:i" }})
+                  {% if resuelve.observaciones %}<br>{{ resuelve.observaciones }}{% endif %}</span>
+        </div>
+    {% empty %}
+        <p>No se han encontrado resoluciones con esos criterios.</p>
+    {% endfor %}
+
+    <a href="{% url 'buscar_resoluciones' %}">Nueva búsqueda</a>
+{% endblock %}
