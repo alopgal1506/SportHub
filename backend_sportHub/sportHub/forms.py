@@ -205,11 +205,26 @@ class IncidenciaForm(forms.ModelForm):
 
         return self.cleaned_data
     
+from datetime import date
+from django import forms
+from .models import Trabajador
+
+
 class TrabajadorForm(forms.ModelForm):
 
     class Meta:
         model = Trabajador
         fields = [
+            # campos de usuario
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+            # campos de trabajador
             'codigoDescuento',
             'puesto',
             'fechaContratacion',
@@ -217,6 +232,14 @@ class TrabajadorForm(forms.ModelForm):
         ]
 
         labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
             'codigoDescuento': 'Código de descuento',
             'puesto': 'Puesto',
             'fechaContratacion': 'Fecha de contratación',
@@ -224,8 +247,25 @@ class TrabajadorForm(forms.ModelForm):
         }
 
         widgets = {
+            'contrasenia': forms.PasswordInput(),
+            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
+
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Al editar, la contraseña no es obligatoria
+        if self.instance.pk:
+            self.fields['contrasenia'].required = False
+            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
+
+    # Conservamos la contraseña anterior
+    def clean_contrasenia(self):
+        contrasenia = self.cleaned_data.get('contrasenia')
+        if not contrasenia and self.instance.pk:
+            return self.instance.contrasenia
+        return contrasenia
 
     def clean(self):
         super().clean()
@@ -233,13 +273,14 @@ class TrabajadorForm(forms.ModelForm):
         codigo = self.cleaned_data.get('codigoDescuento')
         puesto = self.cleaned_data.get('puesto')
         fecha = self.cleaned_data.get('fechaContratacion')
+        fechaAlta = self.cleaned_data.get('fechaAlta')
         descuento = self.cleaned_data.get('descuento')
 
         # El código no puede estar repetido en otro trabajador
-        trabajadorCodigo = Trabajador.objects.filter(codigoDescuento=codigo).first()
-        if (not (trabajadorCodigo is None
-                 or (self.instance is not None and trabajadorCodigo.pk == self.instance.pk))):
-            self.add_error('codigoDescuento', 'Ya existe un trabajador con ese código de descuento')
+        if codigo:
+            trabajadorCodigo = Trabajador.objects.filter(codigoDescuento=codigo).first()
+            if trabajadorCodigo is not None and trabajadorCodigo.pk != self.instance.pk:
+                self.add_error('codigoDescuento', 'Ya existe un trabajador con ese código de descuento')
 
         # El código debe tener al menos 4 caracteres y sin espacios
         if codigo and (len(codigo) < 4 or ' ' in codigo):
@@ -254,7 +295,7 @@ class TrabajadorForm(forms.ModelForm):
             self.add_error('fechaContratacion', 'La fecha de contratación no puede ser futura')
 
         # No puede contratarse antes de darse de alta como usuario
-        if fecha and self.instance.pk and fecha < self.instance.fechaAlta:
+        if fecha and fechaAlta and fecha < fechaAlta:
             self.add_error('fechaContratacion', 'No puede ser anterior a la fecha de alta del usuario')
 
         # El descuento asignado debe estar activo
