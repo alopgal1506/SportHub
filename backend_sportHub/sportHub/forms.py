@@ -77,11 +77,17 @@ class PolideportivoForm(forms.ModelForm):
            'idUsuario':'Usuario',
            'idDireccion': 'Dirección',
        }
-
-
        widgets = {
-           'calleNumero': forms.Textarea(attrs={'rows': 2}),
-       }
+            'hora_apertura': forms.TimeInput(
+                format='%H:%M',
+                attrs={'type': 'time'},
+            ),
+            'hora_cierre': forms.TimeInput(
+                format='%H:%M',
+                attrs={'type': 'time'},
+            ),
+        }
+
        
 class IncidenciaForm(forms.ModelForm):
 
@@ -110,25 +116,44 @@ class IncidenciaForm(forms.ModelForm):
 
 class TrabajadorForm(forms.ModelForm):
     class Meta:
-           model = Trabajador
-           fields = [
-               'codigoDescuento',
-               'puesto',
-               'fechaContratacion',
-               'descuento',
-           ]
-  
-           labels = {
-               'codigoDescuento': 'Código de descuento',
-               'puesto': 'Puesto',
-               'fechaContratacion': 'Fecha de contratación',
-               'descuento':'Descuento'
-           }
-  
-           widgets = {
-               'fechaContratacion': forms.DateInput(attrs={'type': 'date'}),  
-           }
+        model = Trabajador
+        fields = [
+            # campos de usuario
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+            # campos de trabajador
+            'codigoDescuento',
+            'puesto',
+            'fechaContratacion',
+            'descuento',
+        ]
 
+        labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
+            'codigoDescuento': 'Código de descuento',
+            'puesto': 'Puesto',
+            'fechaContratacion': 'Fecha de contratación',
+            'descuento': 'Descuento',
+        }
+
+        widgets = {
+            'contrasenia': forms.PasswordInput(),
+            'fechaAlta': forms.DateInput(attrs={'type': 'date'}),
+            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}),
+        }
 class ResuelveForm(forms.ModelForm):
     class Meta:
            model = Resuelve
