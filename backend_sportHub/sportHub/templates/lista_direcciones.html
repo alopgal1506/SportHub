@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Direcciones</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% for direccion in direcciones %}
+        <div class="fila-usuario">
+            <span>{{ direccion }}</span>
+            <a href="{% url 'direccion_eliminar' direccion.idDireccion %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    {% empty %}
+        <p>No hay direcciones.</p>
+    {% endfor %}
+{% endblock %}

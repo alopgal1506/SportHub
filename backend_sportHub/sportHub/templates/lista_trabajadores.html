@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Trabajadores</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% for trabajador in trabajadores %}
+        <div class="fila-usuario">
+            <span>{{ trabajador }}</span>
+            <a href="{% url 'trabajador_eliminar' trabajador.pk %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    {% empty %}
+        <p>No hay trabajadores.</p>
+    {% endfor %}
+{% endblock %}

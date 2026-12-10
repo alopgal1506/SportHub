@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Polideportivos</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% for polideportivo in polideportivos %}
+        <div class="fila-usuario">
+            <span>{{ polideportivo.nombre }} - {{ polideportivo.idDireccion.ciudad }}
+                  ({{ polideportivo.hora_apertura|time:"H:i" }}-{{ polideportivo.hora_cierre|time:"H:i" }})</span>
+            <a href="{% url 'polideportivo_eliminar' polideportivo.idPolideportivo %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    {% empty %}
+        <p>No hay polideportivos.</p>
+    {% endfor %}
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Eliminar dirección</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">
+        ¿Seguro que quieres eliminar esta dirección? Si hay un polideportivo en ella,
+        también se eliminará con todas sus pistas.
+    </p>
+
+    <form action="{% url 'direccion_eliminar' direccion.idDireccion %}" method="post">
+        {% csrf_token %}
+
+        {{ formulario.as_p }}
+
+        <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
+        <a href="{% url 'lista_direcciones' %}">Cancelar</a>
+    </form>
+{% endblock %}

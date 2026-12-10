@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Incidencias</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% for incidencia in incidencias %}
+        <div class="fila-usuario">
+            <span>{{ incidencia }} ({{ incidencia.fecha|date:"d/m/Y H:i" }})</span>
+            <a href="{% url 'incidencia_eliminar' incidencia.idIncidencia %}" class="btn btn-danger">Eliminar</a>
+        </div>
+    {% empty %}
+        <p>No hay incidencias.</p>
+    {% endfor %}
+{% endblock %}

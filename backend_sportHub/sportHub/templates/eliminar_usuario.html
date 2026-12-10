@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Eliminar usuario</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">
+        ¿Seguro que quieres eliminar este usuario? Se eliminará también su perfil de
+        administrador/trabajador y, en cascada, lo que dependa de él.
+    </p>
+
+    <form action="{% url 'usuario_eliminar' usuario.idUsuario %}" method="post">
+        {% csrf_token %}
+
+        {{ formulario.as_p }}
+
+        <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
+        <a href="{% url 'lista_usuarios' %}">Cancelar</a>
+    </form>
+{% endblock %}
