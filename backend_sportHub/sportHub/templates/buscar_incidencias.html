@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Búsqueda avanzada de incidencias</h1>
+{% endblock %}
+
+{% block contenido %}
+    <form action="{% url 'buscar_incidencias' %}" method="get">
+
+        {{ formulario.as_p }}
+
+        <button type="submit" class="btn btn-primary">Buscar</button>
+    </form>
+{% endblock %}

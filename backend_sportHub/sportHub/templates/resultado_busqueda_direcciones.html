@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Resultado de la búsqueda</h1>
+{% endblock %}
+
+{% block contenido %}
+    <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
+
+    {% for direccion in direcciones %}
+        <div class="fila-usuario">
+            <span>{{ direccion.calleNumero }}, {{ direccion.codigoPostal }} {{ direccion.ciudad }}
+                  {% if direccion.provincia %}({{ direccion.provincia }}){% endif %}</span>
+        </div>
+    {% empty %}
+        <p>No se han encontrado direcciones con esos criterios.</p>
+    {% endfor %}
+
+    <a href="{% url 'buscar_direcciones' %}">Nueva búsqueda</a>
+{% endblock %}
