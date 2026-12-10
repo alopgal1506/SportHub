@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar Trabajador</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_trabajador' trabajador.pk %}">     
+    {% csrf_token %}
+<p>
+    {{ formulario.nombreUsuario.label_tag }}
+    {{ formulario.nombreUsuario }}
+    {{ formulario.nombreUsuario.errors }}
+</p>
+<p>
+    {{ formulario.nombre.label_tag }}
+    {{ formulario.nombre }}
+    {{ formulario.nombre.errors }}
+</p>
+<p>
+    {{ formulario.apellidos.label_tag }}
+    {{ formulario.apellidos }}
+    {{ formulario.apellidos.errors }}
+</p>
+<p>
+    {{ formulario.codigoDescuento.label_tag }}
+    {{ formulario.codigoDescuento }}
+    {{ formulario.codigoDescuento.errors }}
+</p>
+<p>
+    {{ formulario.correoElectronico.label_tag }}
+    {{ formulario.correoElectronico }}
+    {{ formulario.correoElectronico.errors }}
+</p>
+<p>
+    {{ formulario.dni.label_tag }}
+    {{ formulario.dni }}
+    {{ formulario.dni.errors }}
+</p>
+<p>
+    {{ formulario.contrasenia.label_tag }}
+    {{ formulario.contrasenia }}
+    {{ formulario.contrasenia.errors }}
+</p>
+<p>
+    {{ formulario.telefono.label_tag }}
+    {{ formulario.telefono }}
+    {{ formulario.telefono.errors }}
+</p>
+<p>
+    {{ formulario.fechaAlta.label_tag }}
+    {{ formulario.fechaAlta }}
+    {{ formulario.fechaAlta.errors }}
+</p>
+
+<p>
+    {{ formulario.codigoDescuento.label_tag }}
+    {{ formulario.codigoDescuento }}
+    {{ formulario.codigoDescuento.errors }}
+</p>
+
+<p>
+    {{ formulario.puesto.label_tag }}
+    {{ formulario.puesto }}
+    {{ formulario.puesto.errors }}
+</p>
+
+<p>
+    {{ formulario.fechaContratacion.label_tag }}
+    {{ formulario.fechaContratacion }}
+    {{ formulario.fechaContratacion.errors }}
+</p>
+
+<p>
+    {{ formulario.descuento.label_tag }}
+    {{ formulario.descuento }}
+    {{ formulario.descuento.errors }}
+</p>
+
+<button type="submit">Actualizar trabajador</button>
+
+</form>
+{% endblock %}

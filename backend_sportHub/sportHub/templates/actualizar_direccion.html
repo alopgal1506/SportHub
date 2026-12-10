@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar Dirección</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_direccion' direccion.pk %}">     
+    {% csrf_token %}
+
+<p>
+    {{ formulario.codigoPostal.label_tag }}
+    {{ formulario.codigoPostal }}
+    {{ formulario.codigoPostal.errors }}
+</p>
+
+<p>
+    {{ formulario.ciudad.label_tag }}
+    {{ formulario.ciudad }}
+    {{ formulario.ciudad.errors }}
+</p>
+
+<p>
+    {{ formulario.provincia.label_tag }}
+    {{ formulario.provincia }}
+    {{ formulario.provincia.errors }}
+</p>
+
+<p>
+    {{ formulario.calleNumero.label_tag }}
+    {{ formulario.calleNumero }}
+    {{ formulario.calleNumero.errors }}
+</p>
+
+<button type="submit">Actualizar dirección</button>
+
+</form>
+{% endblock %}

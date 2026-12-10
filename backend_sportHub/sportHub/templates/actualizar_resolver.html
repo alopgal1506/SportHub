@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar Resolver Incidencia</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_resolver' resolver.pk %}">     
+    {% csrf_token %}
+
+<p>
+    {{ formulario.idUsuario.label_tag }}
+    {{ formulario.idUsuario }}
+    {{ formulario.idUsuario.errors }}
+</p>
+
+<p>
+    {{ formulario.idIncidencia.label_tag }}
+    {{ formulario.idIncidencia }}
+    {{ formulario.idIncidencia.errors }}
+</p>
+
+<p>
+    {{ formulario.fecha_resolver.label_tag }}
+    {{ formulario.fecha_resolver }}
+    {{ formulario.fecha_resolver.errors }}
+</p>
+
+<p>
+    {{ formulario.observaciones.label_tag }}
+    {{ formulario.observaciones }}
+    {{ formulario.observaciones.errors }}
+</p>
+
+<button type="submit">Actualizar resolver incidencia</button>
+
+</form>
+{% endblock %}

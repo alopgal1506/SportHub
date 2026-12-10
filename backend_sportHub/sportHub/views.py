@@ -1,15 +1,21 @@
 from django.shortcuts import render, redirect, get_object_or_404
-
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404
+
 from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
+
+from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia, Resuelve
+
 from django.db.models import Q
 from django.db.models import Prefetch
 from .forms import UsuarioForm, DireccionForm, PolideportivoForm, IncidenciaForm, TrabajadorForm, ResuelveForm
 from django.contrib import messages
+
 from .forms import IncidenciaEliminarForm, PolideportivoEliminarForm, ResuelveEliminarForm,DireccionEliminarForm, TrabajadorEliminarForm, UsuarioEliminarForm
+
+
 
 # Create your views here.
 def index(request):
@@ -395,6 +401,105 @@ def trabajador_eliminar(request, trabajador_id):
     return render(request, 'eliminar_trabajador.html',
                   {'formulario': formulario, 'trabajador': trabajador})
 
+def actualizar_usuario(request, usuario_id):
+    usuario = get_object_or_404(Usuario, pk=usuario_id)
+
+    if request.method == 'POST':
+        formulario = UsuarioForm(request.POST, instance=usuario)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = UsuarioForm(instance=usuario)
+
+    return render(request, 'actualizar_usuario.html', {
+    'formulario': formulario,
+    'usuario': usuario
+})
+
+def actualizar_direccion(request, direccion_id):
+    direccion = get_object_or_404(Direccion, pk=direccion_id)
+
+    if request.method == 'POST':
+        formulario = DireccionForm(request.POST, instance=direccion)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = DireccionForm(instance=direccion)
+
+    return render(request, 'actualizar_direccion.html', {
+    'formulario': formulario,
+    'direccion': direccion
+})
+    
+def actualizar_polideportivo(request, polideportivo_id):
+    polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
+
+    if request.method == 'POST':
+        formulario = PolideportivoForm(request.POST, instance=polideportivo)
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = PolideportivoForm(instance=polideportivo)
+
+    return render(request, 'actualizar_polideportivo.html', {
+        'formulario': formulario,
+        'polideportivo': polideportivo
+    })
+    
+def actualizar_incidencia(request, incidencia_id):
+    incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
+
+    if request.method == 'POST':
+        formulario = IncidenciaForm(request.POST, instance=incidencia)
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = IncidenciaForm(instance=incidencia)
+
+    return render(request, 'actualizar_incidencia.html', {
+        'formulario': formulario,
+        'incidencia': incidencia
+    })
+
+def actualizar_trabajador(request, trabajador_id):
+    trabajador = get_object_or_404(Trabajador, pk=trabajador_id)
+
+    if request.method == 'POST':
+        formulario = TrabajadorForm(request.POST, instance=trabajador)
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = TrabajadorForm(instance=trabajador)
+
+    return render(request, 'actualizar_trabajador.html', {
+        'formulario': formulario,
+        'trabajador': trabajador
+    })
+
+def actualizar_resolver(request, resolver_id):
+    resolver = get_object_or_404(Resuelve, pk=resolver_id)
+
+    if request.method == 'POST':
+        formulario = ResuelveForm(request.POST, instance=resolver)
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+    else:
+        formulario = ResuelveForm(instance=resolver)
+
+    return render(request, 'actualizar_resolver.html', {
+        'formulario': formulario,
+        'resolver': resolver
+    })
+
+    
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)
 

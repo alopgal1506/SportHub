@@ -1,7 +1,23 @@
+from datetime import date
+
 from django import forms
+from django.utils import timezone
 
 from .models import Usuario, Direccion, Polideportivo, Incidencia, Trabajador, Resuelve
 
+
+class SoloLecturaMixin:
+    """Deshabilita todos los campos (formularios de eliminar)."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in self.fields.values():
+            campo.disabled = True
+
+
+# ======================================================================
+# USUARIO
+# ======================================================================
 class UsuarioForm(forms.ModelForm):
 
     class Meta:
@@ -14,24 +30,66 @@ class UsuarioForm(forms.ModelForm):
             'dni',
             'contrasenia',
             'telefono',
-            'fechaAlta'
+            'fechaAlta',
         ]
         labels = {
             'nombreUsuario': 'Nombre de usuario',
             'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
             'correoElectronico': 'Correo Electrónico',
             'dni': 'DNI',
             'contrasenia': 'Contraseña',
             'telefono': 'Número de teléfono',
             'fechaAlta': 'Fecha de Alta',
         }
-
         widgets = {
             'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}),
+            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
 
-class UsuarioEliminarForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Al editar, la contraseña no es obligatoria
+        if self.instance.pk:
+            self.fields['contrasenia'].required = False
+            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
+
+    # Conservamos la contraseña anterior
+    def clean_contrasenia(self):
+        contrasenia = self.cleaned_data.get('contrasenia')
+        if not contrasenia and self.instance.pk:
+            return self.instance.contrasenia
+        return contrasenia
+
+    def clean(self):
+        super().clean()
+
+        nombreUsuario = self.cleaned_data.get('nombreUsuario')
+        correo = self.cleaned_data.get('correoElectronico')
+        dni = self.cleaned_data.get('dni')
+
+        # Comprobamos que no exista otro usuario con ese nombre de usuario
+        usuarioNombre = Usuario.objects.filter(nombreUsuario=nombreUsuario).first()
+        if (not (usuarioNombre is None
+                 or (not self.instance is None and usuarioNombre.pk == self.instance.pk))):
+            self.add_error('nombreUsuario', 'Ya existe un usuario con ese nombre de usuario')
+
+        # Comprobamos que no exista otro usuario con ese correo
+        usuarioCorreo = Usuario.objects.filter(correoElectronico=correo).first()
+        if (not (usuarioCorreo is None
+                 or (not self.instance is None and usuarioCorreo.pk == self.instance.pk))):
+            self.add_error('correoElectronico', 'Ya existe un usuario con ese correo')
+
+        # Comprobamos que no exista otro usuario con ese DNI
+        usuarioDni = Usuario.objects.filter(dni=dni).first()
+        if (not (usuarioDni is None
+                 or (not self.instance is None and usuarioDni.pk == self.instance.pk))):
+            self.add_error('dni', 'Ya existe un usuario con ese DNI')
+
+        return self.cleaned_data
+
+
+class UsuarioEliminarForm(SoloLecturaMixin, forms.ModelForm):
 
     class Meta:
         model = Usuario
@@ -43,133 +101,28 @@ class UsuarioEliminarForm(forms.ModelForm):
             'dni',
             'contrasenia',
             'telefono',
-            'fechaAlta'
+            'fechaAlta',
         ]
         labels = {
             'nombreUsuario': 'Nombre de usuario',
             'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
             'correoElectronico': 'Correo Electrónico',
             'dni': 'DNI',
             'contrasenia': 'Contraseña',
             'telefono': 'Número de teléfono',
             'fechaAlta': 'Fecha de Alta',
         }
-
         widgets = {
             'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}),
+            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
 
+
+# ======================================================================
+# DIRECCIÓN
+# ======================================================================
 class DireccionForm(forms.ModelForm):
-
-   class Meta:
-       model = Direccion
-       fields = [
-           'codigoPostal',
-           'ciudad',
-           'provincia',
-           'calleNumero',
-       ]
-
-
-       labels = {
-           'codigoPostal': 'Código postal',
-           'ciudad': 'Ciudad',
-           'provincia': 'Provincia',
-           'calleNumero': 'Calle y número',
-       }
-
-
-       widgets = {
-           'calleNumero': forms.Textarea(attrs={'rows': 2}),
-       }
-
-class PolideportivoForm(forms.ModelForm):
-
-
-   class Meta:
-       model = Polideportivo
-       fields = [
-           'nombre',
-           'descripcion',
-           'hora_apertura',
-           'hora_cierre',
-           'idUsuario',
-           'idDireccion',
-       ]
-
-
-       labels = {
-           'nombre': 'Nombre',
-           'descripion': 'Descripción',
-           'hora_apertura': 'Hora de Apertura',
-           'hora_cierre': 'Hora de Ciere',
-           'idUsuario':'Usuario',
-           'idDireccion': 'Dirección',
-       }
-       widgets = {
-            'hora_apertura': forms.TimeInput(
-                format='%H:%M',
-                attrs={'type': 'time'},
-            ),
-            'hora_cierre': forms.TimeInput(
-                format='%H:%M',
-                attrs={'type': 'time'},
-            ),
-        }
-
-       
-class IncidenciaForm(forms.ModelForm):
-
-   class Meta:
-       model = Incidencia
-       fields = [
-           'titulo',
-           'descripcion',
-           'num_pista',
-           'fecha',
-       ]
-
-
-       labels = {
-           'titulo': 'Titulo',
-           'descripion': 'Descripción',
-           'num_pista': 'Número de pista',
-           'fecha': 'Fecha',
-       }
-
-
-       widgets = {
-            'fecha': forms.DateInput(attrs={'type': 'date'}),       
-        }
-
-
-class TrabajadorForm(forms.ModelForm):
-    class Meta:
-        model = Trabajador
-        fields = [
-            # campos de usuario
-            'telefono',
-            'fechaAlta',
-        ]
-        labels = {
-            'nombreUsuario': 'Nombre de usuario',
-            'correoElectronico': 'Correo electrónico',
-            'dni': 'DNI',
-            'telefono': 'Número de teléfono',
-            'fechaAlta': 'Fecha de alta',
-        }
-        widgets = {
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}),
-        }
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Solo queremos MOSTRAR los datos, no editarlos
-        for campo in self.fields.values():
-            campo.disabled = True
-            
-class DireccionEliminarForm(forms.ModelForm):
 
     class Meta:
         model = Direccion
@@ -189,66 +142,93 @@ class DireccionEliminarForm(forms.ModelForm):
             'calleNumero': forms.Textarea(attrs={'rows': 2}),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
-            campo.disabled = True
-            
-class ResuelveEliminarForm(forms.ModelForm):
+    def clean(self):
+        super().clean()
+
+        codigoPostal = self.cleaned_data.get('codigoPostal')
+        ciudad = self.cleaned_data.get('ciudad')
+        provincia = self.cleaned_data.get('provincia')
+
+        # Comprobamos que el código postal tenga 5 cifras
+        if codigoPostal is not None and len(str(codigoPostal)) != 5:
+            self.add_error('codigoPostal', 'El código postal debe tener 5 cifras')
+
+        # Comprobamos que la ciudad no contenga números
+        if ciudad and any(caracter.isdigit() for caracter in ciudad):
+            self.add_error('ciudad', 'La ciudad no puede contener números')
+
+        # Comprobamos que la provincia no contenga números
+        if provincia and any(caracter.isdigit() for caracter in provincia):
+            self.add_error('provincia', 'La provincia no puede contener números')
+
+        return self.cleaned_data
+
+
+class DireccionEliminarForm(SoloLecturaMixin, forms.ModelForm):
 
     class Meta:
-        model = Resuelve
+        model = Direccion
         fields = [
-            'idUsuario',
-            'idIncidencia',
-            'fecha_resolver',
-            'observaciones',
+            'codigoPostal',
+            'ciudad',
+            'provincia',
+            'calleNumero',
         ]
         labels = {
-            'idUsuario': 'Trabajador',
-            'idIncidencia': 'Incidencia',
-            'fecha_resolver': 'Fecha de resolución',
-            'observaciones': 'Observaciones',
+            'codigoPostal': 'Código postal',
+            'ciudad': 'Ciudad',
+            'provincia': 'Provincia',
+            'calleNumero': 'Calle y número',
         }
         widgets = {
-            'fecha_resolver': forms.DateTimeInput(
-                attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
-            'observaciones': forms.Textarea(attrs={'rows': 2}),
+            'calleNumero': forms.Textarea(attrs={'rows': 2}),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
-            campo.disabled = True
-            
-class IncidenciaEliminarForm(forms.ModelForm):
+
+# ======================================================================
+# POLIDEPORTIVO
+# ======================================================================
+class PolideportivoForm(forms.ModelForm):
 
     class Meta:
-        model = Incidencia
+        model = Polideportivo
         fields = [
-            'titulo',
+            'nombre',
             'descripcion',
-            'num_pista',
-            'fecha',
+            'hora_apertura',
+            'hora_cierre',
+            'idUsuario',
+            'idDireccion',
         ]
         labels = {
-            'titulo': 'Título',
+            'nombre': 'Nombre',
             'descripcion': 'Descripción',
-            'num_pista': 'Número de pista',
-            'fecha': 'Fecha',
+            'hora_apertura': 'Hora de Apertura',
+            'hora_cierre': 'Hora de Cierre',
+            'idUsuario': 'Usuario',
+            'idDireccion': 'Dirección',
         }
         widgets = {
-            'descripcion': forms.Textarea(attrs={'rows': 3}),
-            'fecha': forms.DateTimeInput(
-                attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+            'descripcion': forms.Textarea(attrs={'rows': 2}),
+            'hora_apertura': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
+            'hora_cierre': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
-            campo.disabled = True
-            
-class PolideportivoEliminarForm(forms.ModelForm):
+    def clean(self):
+        super().clean()
+
+        nombre = self.cleaned_data.get('nombre')
+
+        # Comprobamos que no exista otro polideportivo con ese nombre
+        polideportivo = Polideportivo.objects.filter(nombre=nombre).first()
+        if (not (polideportivo is None
+                 or (not self.instance is None and polideportivo.pk == self.instance.pk))):
+            self.add_error('nombre', 'Ya existe un polideportivo con ese nombre')
+
+        return self.cleaned_data
+
+
+class PolideportivoEliminarForm(SoloLecturaMixin, forms.ModelForm):
 
     class Meta:
         model = Polideportivo
@@ -274,16 +254,81 @@ class PolideportivoEliminarForm(forms.ModelForm):
             'hora_cierre': forms.TimeInput(attrs={'type': 'time'}, format='%H:%M'),
         }
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
-            campo.disabled = True
-            
-class TrabajadorEliminarForm(forms.ModelForm):
+
+# ======================================================================
+# INCIDENCIA
+# ======================================================================
+class IncidenciaForm(forms.ModelForm):
+
+    class Meta:
+        model = Incidencia
+        fields = ['titulo', 'descripcion', 'num_pista', 'fecha']
+        labels = {
+            'titulo': 'Título',
+            'descripcion': 'Descripción',
+            'num_pista': 'Número de pista',
+            'fecha': 'Fecha',
+        }
+        widgets = {
+            'descripcion': forms.Textarea(attrs={'rows': 3}),
+            'fecha': forms.DateTimeInput(
+                attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+        }
+
+    def clean(self):
+        super().clean()
+
+        titulo = self.cleaned_data.get('titulo')
+        descripcion = self.cleaned_data.get('descripcion')
+        num_pista = self.cleaned_data.get('num_pista')
+        fecha = self.cleaned_data.get('fecha')
+
+        # El título debe tener al menos 5 caracteres
+        if titulo and len(titulo.strip()) < 5:
+            self.add_error('titulo', 'El título debe tener al menos 5 caracteres')
+
+        # La descripción debe tener al menos 10 caracteres
+        if descripcion and len(descripcion.strip()) < 10:
+            self.add_error('descripcion', 'La descripción debe tener al menos 10 caracteres')
+
+        # El número de pista debe ser positivo
+        if num_pista is not None and num_pista <= 0:
+            self.add_error('num_pista', 'El número de pista debe ser mayor que 0')
+
+        # La fecha no puede ser futura
+        if fecha and fecha > timezone.now():
+            self.add_error('fecha', 'La fecha no puede ser posterior a la actual')
+
+        return self.cleaned_data
+
+
+class IncidenciaEliminarForm(SoloLecturaMixin, forms.ModelForm):
+
+    class Meta:
+        model = Incidencia
+        fields = ['titulo', 'descripcion', 'num_pista', 'fecha']
+        labels = {
+            'titulo': 'Título',
+            'descripcion': 'Descripción',
+            'num_pista': 'Número de pista',
+            'fecha': 'Fecha',
+        }
+        widgets = {
+            'descripcion': forms.Textarea(attrs={'rows': 3}),
+            'fecha': forms.DateTimeInput(
+                attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+        }
+
+
+# ======================================================================
+# TRABAJADOR
+# ======================================================================
+class TrabajadorForm(forms.ModelForm):
 
     class Meta:
         model = Trabajador
         fields = [
+            # campos de usuario
             'nombreUsuario',
             'nombre',
             'apellidos',
@@ -293,13 +338,11 @@ class TrabajadorEliminarForm(forms.ModelForm):
             'telefono',
             'fechaAlta',
             # campos de trabajador
-            'telefono',
             'codigoDescuento',
             'puesto',
             'fechaContratacion',
             'descuento',
         ]
-
         labels = {
             'nombreUsuario': 'Nombre de usuario',
             'nombre': 'Nombre',
@@ -314,48 +357,183 @@ class TrabajadorEliminarForm(forms.ModelForm):
             'fechaContratacion': 'Fecha de contratación',
             'descuento': 'Descuento',
         }
-
         widgets = {
             'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}),
-            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}),
-        }
-
-class ResuelveForm(forms.ModelForm):
-    class Meta:
-           model = Resuelve
-           fields = [
-               'idUsuario',
-               'idIncidencia',
-               'fecha_resolver',
-               'observaciones',
-           ]
-  
-           labels = {
-               'idUsuario': 'Usuario',
-               'idIncidencia': 'Incidencia',
-               'fecha_resolver': 'Fecha resuelta',
-               'observaciones':'Observaciones'
-           }
-  
-           widgets = {
-               'fecha_resolver': forms.DateInput(attrs={'type': 'date'}),  
-           }
-           labels = {
-            'nombreUsuario': 'Nombre de usuario',
-            'correoElectronico': 'Correo electrónico',
-            'dni': 'DNI',
-            'telefono': 'Número de teléfono',
-            'codigoDescuento': 'Código de descuento',
-            'fechaContratacion': 'Fecha de contratación',
-            'descuento': 'Descuento aplicado',
-            }
-           widgets = {
-            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}),
+            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for campo in self.fields.values():
-            campo.disabled = True
+        # Al editar, la contraseña no es obligatoria
+        if self.instance.pk:
+            self.fields['contrasenia'].required = False
+            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
 
+    # Conservamos la contraseña anterior
+    def clean_contrasenia(self):
+        contrasenia = self.cleaned_data.get('contrasenia')
+        if not contrasenia and self.instance.pk:
+            return self.instance.contrasenia
+        return contrasenia
+
+    def clean(self):
+        super().clean()
+
+        codigo = self.cleaned_data.get('codigoDescuento')
+        puesto = self.cleaned_data.get('puesto')
+        fecha = self.cleaned_data.get('fechaContratacion')
+        fechaAlta = self.cleaned_data.get('fechaAlta')
+        descuento = self.cleaned_data.get('descuento')
+
+        # El código no puede estar repetido en otro trabajador
+        if codigo:
+            trabajadorCodigo = Trabajador.objects.filter(codigoDescuento=codigo).first()
+            if trabajadorCodigo is not None and trabajadorCodigo.pk != self.instance.pk:
+                self.add_error('codigoDescuento', 'Ya existe un trabajador con ese código de descuento')
+
+        # El código debe tener al menos 4 caracteres y sin espacios
+        if codigo and (len(codigo) < 4 or ' ' in codigo):
+            self.add_error('codigoDescuento', 'El código debe tener al menos 4 caracteres y no contener espacios')
+
+        # El puesto no puede contener números
+        if puesto and any(c.isdigit() for c in puesto):
+            self.add_error('puesto', 'El puesto no puede contener números')
+
+        # La fecha de contratación no puede ser futura
+        if fecha and fecha > date.today():
+            self.add_error('fechaContratacion', 'La fecha de contratación no puede ser futura')
+
+        # No puede contratarse antes de darse de alta como usuario
+        if fecha and fechaAlta and fecha < fechaAlta:
+            self.add_error('fechaContratacion', 'No puede ser anterior a la fecha de alta del usuario')
+
+        # El descuento asignado debe estar activo
+        if descuento and not descuento.activo:
+            self.add_error('descuento', 'El descuento seleccionado no está activo')
+
+        return self.cleaned_data
+
+
+class TrabajadorEliminarForm(SoloLecturaMixin, forms.ModelForm):
+
+    class Meta:
+        model = Trabajador
+        fields = [
+            # campos de usuario
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+            # campos de trabajador
+            'codigoDescuento',
+            'puesto',
+            'fechaContratacion',
+            'descuento',
+        ]
+        labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
+            'codigoDescuento': 'Código de descuento',
+            'puesto': 'Puesto',
+            'fechaContratacion': 'Fecha de contratación',
+            'descuento': 'Descuento aplicado',
+        }
+        widgets = {
+            'contrasenia': forms.PasswordInput(),
+            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+        }
+
+
+# ======================================================================
+# RESUELVE
+# ======================================================================
+class ResuelveForm(forms.ModelForm):
+
+    class Meta:
+        model = Resuelve
+        fields = [
+            'idUsuario',
+            'idIncidencia',
+            'fecha_resolver',
+            'observaciones',
+        ]
+        labels = {
+            'idUsuario': 'Trabajador',
+            'idIncidencia': 'Incidencia',
+            'fecha_resolver': 'Fecha resuelta',
+            'observaciones': 'Observaciones',
+        }
+        widgets = {
+            'fecha_resolver': forms.DateTimeInput(
+                attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+            'observaciones': forms.Textarea(attrs={'rows': 3}),
+        }
+
+    def clean(self):
+        super().clean()
+
+        trabajador = self.cleaned_data.get('idUsuario')
+        incidencia = self.cleaned_data.get('idIncidencia')
+        fecha = self.cleaned_data.get('fecha_resolver')
+        observaciones = self.cleaned_data.get('observaciones')
+
+        # El trabajador no puede resolver dos veces la misma incidencia
+        if trabajador and incidencia:
+            repetida = Resuelve.objects.filter(
+                idUsuario=trabajador, idIncidencia=incidencia
+            ).exclude(pk=self.instance.pk).exists()
+            if repetida:
+                self.add_error('idIncidencia', 'Este trabajador ya ha resuelto esta incidencia')
+
+        # La fecha de resolución no puede ser futura
+        if fecha and fecha > timezone.now():
+            self.add_error('fecha_resolver', 'La fecha de resolución no puede ser futura')
+
+        # No se puede resolver antes de que se creara la incidencia
+        if fecha and incidencia and fecha < incidencia.fecha:
+            self.add_error('fecha_resolver', 'No puede ser anterior a la fecha de la incidencia')
+
+        # No se puede resolver antes de ser contratado
+        if fecha and trabajador and fecha.date() < trabajador.fechaContratacion:
+            self.add_error('fecha_resolver', 'No puede ser anterior a la fecha de contratación del trabajador')
+
+        # Si hay observaciones, que tengan un mínimo de contenido
+        if observaciones and len(observaciones.strip()) < 5:
+            self.add_error('observaciones', 'Las observaciones deben tener al menos 5 caracteres')
+
+        return self.cleaned_data
+
+
+class ResuelveEliminarForm(SoloLecturaMixin, forms.ModelForm):
+
+    class Meta:
+        model = Resuelve
+        fields = [
+            'idUsuario',
+            'idIncidencia',
+            'fecha_resolver',
+            'observaciones',
+        ]
+        labels = {
+            'idUsuario': 'Trabajador',
+            'idIncidencia': 'Incidencia',
+            'fecha_resolver': 'Fecha de resolución',
+            'observaciones': 'Observaciones',
+        }
+        widgets = {
+            'fecha_resolver': forms.DateTimeInput(
+                attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
+            'observaciones': forms.Textarea(attrs={'rows': 2}),
+        }

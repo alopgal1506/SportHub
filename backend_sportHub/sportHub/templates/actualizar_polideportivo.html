@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Editar Polideportivo</h1>
+{% endblock %}
+
+{% block contenido %}
+<form method="POST" action="{% url 'actualizar_polideportivo' polideportivo.pk %}">     
+    {% csrf_token %}
+
+<p>
+    {{ formulario.nombre.label_tag }}
+    {{ formulario.nombre }}
+    {{ formulario.nombre.errors }}
+</p>
+
+<p>
+    {{ formulario.descripcion.label_tag }}
+    {{ formulario.descripcion }}
+    {{ formulario.descripcion.errors }}
+</p>
+
+<p>
+    {{ formulario.hora_apertura.label_tag }}
+    {{ formulario.hora_apertura }}
+    {{ formulario.hora_apertura.errors }}
+</p>
+
+<p>
+    {{ formulario.hora_cierre.label_tag }}
+    {{ formulario.hora_cierre }}
+    {{ formulario.hora_cierre.errors }}
+</p>
+<p>
+    {{ formulario.idUsuario.label_tag }}
+    {{ formulario.idUsuario }}
+    {{ formulario.idUsuario.errors }}
+</p>
+<p>
+    {{ formulario.idDireccion.label_tag }}
+    {{ formulario.idDireccion }}
+    {{ formulario.idDireccion.errors }}
+</p>
+
+<button type="submit">Actualizar dirección</button>
+
+</form>
+{% endblock %}
