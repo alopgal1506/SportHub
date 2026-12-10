@@ -267,3 +267,114 @@ Rutas relativas a `backend_sportHub/sportHub/templates/`.
 | `wordcount` | `item/trabajadores_descuento_incidencia_item.html` | `{{ incidencia.descripcion\|wordcount }}` |
 | `cut` | `item/pistasFiltradas_item.html` | `{{ pista.idPolideportivo.nombre\|cut:"Polideportivo" }}` |
 | `yesno` | `item/notificaciones_usuario_item.html` | `{{ notificacion.leida\|yesno:"Verdadero,Falso" }}` |
+
+## 16. Validaciones de los formularios
+
+Todas las validaciones personalizadas están en `sportHub/forms.py`, dentro del método `clean()` de cada formulario (o en `clean_contrasenia()`). Cuando una validación falla se usa `self.add_error('campo', 'mensaje')`, de forma que el error aparece junto al campo afectado y el formulario no se guarda.
+
+Los formularios `...EliminarForm` no validan nada: tienen todos los campos deshabilitados (`campo.disabled = True`) y solo muestran los datos antes de borrar.
+
+### 16.1 Formularios de creación y edición (ModelForm)
+
+Cada formulario se usa tanto para crear como para actualizar el registro. Al editar, las comprobaciones de "no repetido" ignoran al propio registro comparando su `pk`.
+
+**UsuarioForm** (`crear_usuario/`, `usuarios/editar/<id>/`)
+
+| Campo | Validación | Mensaje de error |
+|---|---|---|
+| `nombreUsuario` | No puede existir otro usuario con el mismo nombre de usuario | Ya existe un usuario con ese nombre de usuario |
+| `correoElectronico` | No puede existir otro usuario con el mismo correo | Ya existe un usuario con ese correo |
+| `dni` | No puede existir otro usuario con el mismo DNI | Ya existe un usuario con ese DNI |
+| `contrasenia` | Al editar no es obligatoria: si se deja vacía se conserva la anterior (`clean_contrasenia`) | Texto de ayuda: "Déjala vacía para no cambiarla" |
+
+**DireccionForm** (`crear_direccion/`, `direccion/editar/<id>/`)
+
+| Campo | Validación | Mensaje de error |
+|---|---|---|
+| `codigoPostal` | Debe tener exactamente 5 cifras | El código postal debe tener 5 cifras |
+| `ciudad` | No puede contener números | La ciudad no puede contener números |
+| `provincia` | No puede contener números | La provincia no puede contener números |
+
+**PolideportivoForm** (`crear_polideportivo/`, `polideportivo/editar/<id>/`)
+
+| Campo | Validación | Mensaje de error |
+|---|---|---|
+| `nombre` | No puede existir otro polideportivo con el mismo nombre | Ya existe un polideportivo con ese nombre |
+
+**IncidenciaForm** (`crear_incidencia/`, `incidencia/editar/<id>/`)
+
+| Campo | Validación | Mensaje de error |
+|---|---|---|
+| `titulo` | Mínimo 5 caracteres (sin contar espacios de los extremos) | El título debe tener al menos 5 caracteres |
+| `descripcion` | Mínimo 10 caracteres (sin contar espacios de los extremos) | La descripción debe tener al menos 10 caracteres |
+| `num_pista` | Debe ser mayor que 0 | El número de pista debe ser mayor que 0 |
+| `fecha` | No puede ser posterior a la fecha y hora actuales | La fecha no puede ser posterior a la actual |
+
+**TrabajadorForm** (`crear_trabajador/`, `trabajador/editar/<id>/`)
+
+| Campo | Validación | Mensaje de error |
+|---|---|---|
+| `codigoDescuento` | No puede estar repetido en otro trabajador | Ya existe un trabajador con ese código de descuento |
+| `codigoDescuento` | Mínimo 4 caracteres y sin espacios | El código debe tener al menos 4 caracteres y no contener espacios |
+| `puesto` | No puede contener números | El puesto no puede contener números |
+| `fechaContratacion` | No puede ser futura | La fecha de contratación no puede ser futura |
+| `fechaContratacion` | No puede ser anterior a la fecha de alta del usuario (`fechaAlta`) | No puede ser anterior a la fecha de alta del usuario |
+| `descuento` | El descuento elegido debe estar activo | El descuento seleccionado no está activo |
+| `contrasenia` | Al editar no es obligatoria: si se deja vacía se conserva la anterior | Texto de ayuda: "Déjala vacía para no cambiarla" |
+
+**ResuelveForm** (`crear_resolver_incidencia/`, `resolver/editar/<id>/`)
+
+| Campo | Validación | Mensaje de error |
+|---|---|---|
+| `idIncidencia` | Un trabajador no puede resolver dos veces la misma incidencia | Este trabajador ya ha resuelto esta incidencia |
+| `fecha_resolver` | No puede ser futura | La fecha de resolución no puede ser futura |
+| `fecha_resolver` | No puede ser anterior a la fecha de la incidencia | No puede ser anterior a la fecha de la incidencia |
+| `fecha_resolver` | No puede ser anterior a la fecha de contratación del trabajador | No puede ser anterior a la fecha de contratación del trabajador |
+| `observaciones` | Si se escriben, mínimo 5 caracteres (sin contar espacios de los extremos) | Las observaciones deben tener al menos 5 caracteres |
+
+### 16.2 Formularios de búsqueda avanzada (Form)
+
+Los seis formularios de búsqueda se envían por `GET` y comparten las dos primeras reglas. Ningún campo es obligatorio por separado, pero hay que rellenar al menos uno.
+
+| Formulario | URL | Validaciones propias |
+|---|---|---|
+| `BusquedaAvanzadaUsuarioForm` | `buscar_usuarios/` | `texto` mínimo 3 caracteres; `fecha_alta_desde` no puede ser posterior a hoy |
+| `BusquedaAvanzadaDireccionForm` | `buscar_direcciones/` | `ciudad` y `provincia` mínimo 3 caracteres cada una; `codigo_postal` entre 1 y 99999 (de 1 a 5 cifras) |
+| `BusquedaAvanzadaIncidenciaForm` | `buscar_incidencias/` | `texto` mínimo 3 caracteres; `fecha_desde` no puede ser posterior a ahora |
+| `BusquedaAvanzadaResuelveForm` | `buscar_resoluciones/` | `texto` mínimo 3 caracteres; `fecha_desde` no puede ser posterior a hoy |
+| `BusquedaAvanzadaPolideportivoForm` | `buscar_polideportivos/` | `texto` mínimo 3 caracteres; si se indican las dos horas, `hora_apertura` debe ser anterior a `hora_cierre` |
+| `BusquedaAvanzadaTrabajadorForm` | `buscar_trabajadores/` | `texto` mínimo 3 caracteres; `fecha_contratacion_desde` no puede ser posterior a hoy |
+
+Mensajes de error comunes a las búsquedas:
+
+- Si no se rellena ningún campo, todos los campos muestran: "Introduce al menos un valor para buscar."
+- Si un texto tiene menos de 3 caracteres: "Debes introducir al menos 3 caracteres."
+- Si una fecha es futura: "La fecha no puede ser posterior a hoy."
+
+### 16.3 Validaciones automáticas de los modelos
+
+Además de las anteriores, Django valida por sí solo las restricciones de los modelos:
+
+| Campo | Restricción | Efecto en el formulario |
+|---|---|---|
+| `Usuario.nombreUsuario` | `max_length=20`, `unique=True` | Máximo 20 caracteres y no repetido |
+| `Usuario.correoElectronico` | `EmailField`, `unique=True` | Debe tener formato de correo y no estar repetido |
+| `Usuario.dni` | `max_length=9`, `unique=True` | Máximo 9 caracteres y no repetido |
+| `Trabajador.codigoDescuento` | `max_length=20`, `unique=True` | Máximo 20 caracteres y no repetido |
+
+Las comprobaciones de "no repetido" también están en `clean()` para mostrar un mensaje más claro en español.
+
+### 16.4 Código que no se vio en clase
+
+- **`clean()`**: método del formulario que se ejecuta después de validar cada campo por separado. Sirve para validaciones que dependen de varios campos o que necesitan consultar la base de datos. Siempre empieza con `super().clean()` y termina con `return self.cleaned_data`.
+- **`clean_<campo>()`**: validación (o limpieza) de un solo campo. Se usa en `clean_contrasenia()` para conservar la contraseña anterior cuando se edita y se deja vacía.
+- **`self.cleaned_data.get('campo')`**: diccionario con los valores ya validados. Se usa `.get()` para que devuelva `None` en vez de fallar si el campo no pasó su validación.
+- **`self.add_error('campo', 'mensaje')`**: asocia un error a un campo concreto. Permite poner varios errores en una misma validación y el formulario deja de ser válido.
+- **`self.instance` y `self.instance.pk`**: el objeto que se está editando. Si `pk` es `None` se está creando un registro nuevo. Se usa para no considerar "repetido" al propio registro.
+- **`.exclude(pk=self.instance.pk)`** (ResuelveForm): excluye el registro actual de la consulta para detectar duplicados reales.
+- **`any(c.isdigit() for c in texto)`**: devuelve `True` si algún carácter del texto es un número. Se usa en ciudad, provincia y puesto.
+- **`.strip()`**: quita los espacios del principio y del final antes de contar caracteres, para que "     " no cuente como texto.
+- **`timezone.now()`**: fecha y hora actuales con zona horaria. Se usa en lugar de `datetime.now()` para poder compararla con los `DateTimeField`.
+- **`date.today()`**: fecha de hoy, para comparar con los `DateField`.
+- **`forms.Form`**: formulario que no está ligado a un modelo; se usa en las búsquedas avanzadas, que no guardan datos.
+- **`campo.disabled = True`**: deshabilita el campo en el formulario. Se usa en los formularios de eliminar para que solo se puedan leer los datos.
