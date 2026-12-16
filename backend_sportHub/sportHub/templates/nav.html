@@ -1,42 +1,83 @@
 <nav>
     <ul>
-        <li><a href="{% url 'pistasDisponibles' 13 'DISP' %}">Ejercicio 1</a></li>
-        <li><a href="{% url 'polideportivo' 11 'Tarragona' %}">Ejercicio 2</a></li>  
-        <li><a href="{% url 'pistasFiltradas' 'Pádel' 'DISP' %}">Ejercicio 3</a></li>
-        <li><a href="{% url 'pistasConIncidencias' 'autoridades' %}">Ejercicio 4</a></li>      
-        <li><a href="{% url 'incidenciasPorAno' 2026 %}">Ejercicio 5</a></li>
-        <li><a href="{% url 'listaPrecios' %}">Ejercicio 6</a></li>
-        <li><a href="{% url 'incidencias_sin_resolver' %}">Ejercicio 7</a></li>
-        <li><a href="{% url 'notificaciones_usuario' 1 %}">Ejercicio 8</a></li>        
-        <li><a href="{% url 'trabajadores_descuento' %}">Ejercicio 9</a></li>
-        <li><a href="{% url 'trabajadores_incidencias' %}">Ejercicio 10</a></li>
-        <li><a href="{% url 'crear_usuario' %}">Crear usuario</a></li>
-        <li><a href="{% url 'crear_direccion' %}">Crear dirección</a></li>
-        <li><a href="{% url 'crear_polideportivo' %}">Crear polideportivo</a></li>
-        <li><a href="{% url 'crear_incidencia' %}">Crear incidencia</a></li>
-        <li><a href="{% url 'crear_trabajador' %}">Crear trabajador</a></li>
-        <li><a href="{% url 'crear_resolver_incidencia' %}">Resolver Incidencia</a></li>
-        <li><a href="{% url 'lista_usuarios' %}">Eliminar usuarios</a></li>
-        <li><a href="{% url 'lista_direcciones' %}">Eliminar direcciones</a></li>
-        <li><a href="{% url 'lista_resuelve' %}">Eliminar resoluciones</a></li>  
-        <li><a href="{% url 'lista_incidencias' %}">Eliminar incidencias</a></li>
-        <li><a href="{% url 'lista_polideportivos' %}">Eliminar polideportivos</a></li>
-        <li><a href="{% url 'lista_trabajadores' %}">Eliminar trabajadores</a></li>
-        <li><a href="{% url 'actualizar_usuario' 1 %}">Actualizar usuario</a></li>
-        <li><a href="{% url 'actualizar_direccion' 1 %}">Actualizar direccion</a></li>
-        <li><a href="{% url 'actualizar_polideportivo' 1 %}">Actualizar polideportivo</a></li>
-        <li><a href="{% url 'actualizar_incidencia' 1 %}">Actualizar incidencia</a></li>
-        <li><a href="{% url 'actualizar_trabajador' 21 %}">Actualizar trabajador</a></li>
-        <li><a href="{% url 'actualizar_resolver' 1 %}">Actualizar Resolver Incidencia</a></li>
-        <li><a href="{% url 'buscar_usuarios' %}">Buscar usuarios</a></li>
-        <li><a href="{% url 'buscar_direcciones' %}">Buscar direcciones</a></li>
-        <li><a href="{% url 'buscar_incidencias' %}">Buscar incidencias</a></li>
-        <li><a href="{% url 'buscar_resoluciones' %}">Buscar resoluciones</a></li>  
-        <li><a href="{% url 'buscar_polideportivos' %}">Buscar polideportivos</a></li>        
-        <li><a href="{% url 'buscar_trabajadores' %}">Buscar trabajadores</a></li>
-        <li><a href="{% url 'probar_400' %}">Probar error 400</a></li>
-        <li><a href="{% url 'probar_403' %}">Probar error 403</a></li>
-        <li><a href="{% url 'probar_404' %}">Probar error 404</a></li>
-        <li><a href="{% url 'probar_500' %}">Probar error 500</a></li>
+        <li><a href="{% url 'index' %}">Inicio</a></li>
+
+        {% if request.user.is_authenticated %}
+
+            {# ---- Consultas: cada enlace sólo aparece si el usuario tiene el permiso de esa vista #}
+            {% if perms.sportHub.view_pista %}
+                <li><a href="{% url 'pistasDisponibles' 1 'DISP' %}">Ejercicio 1</a></li>
+                <li><a href="{% url 'pistasFiltradas' 'Pádel' 'DISP' %}">Ejercicio 3</a></li>
+                <li><a href="{% url 'listaPrecios' %}">Ejercicio 6</a></li>
+            {% endif %}
+            {% if perms.sportHub.view_polideportivo %}
+                <li><a href="{% url 'polideportivo' 1 'Tarragona' %}">Ejercicio 2</a></li>
+                <li><a href="{% url 'lista_polideportivos' %}">Polideportivos</a></li>
+                <li><a href="{% url 'buscar_polideportivos' %}">Buscar polideportivos</a></li>
+            {% endif %}
+            {% if perms.sportHub.view_incidencia %}
+                <li><a href="{% url 'pistasConIncidencias' 'autoridades' %}">Ejercicio 4</a></li>
+                <li><a href="{% url 'incidenciasPorAno' 2026 %}">Ejercicio 5</a></li>
+                <li><a href="{% url 'lista_incidencias' %}">{% if request.user.es_cliente %}Mis incidencias{% else %}Incidencias{% endif %}</a></li>
+                <li><a href="{% url 'buscar_incidencias' %}">Buscar incidencias</a></li>
+            {% endif %}
+            {% if perms.sportHub.add_incidencia %}
+                <li><a href="{% url 'crear_incidencia' %}">Reportar incidencia</a></li>
+            {% endif %}
+            {% if perms.sportHub.view_notificacion %}
+                <li><a href="{% url 'notificaciones_usuario' request.user.pk %}">Mis notificaciones</a></li>
+            {% endif %}
+
+            {# ---- Trabajador #}
+            {% if perms.sportHub.view_resuelve %}
+                <li><a href="{% url 'incidencias_sin_resolver' %}">Ejercicio 7</a></li>
+                <li><a href="{% url 'lista_resuelve' %}">{% if request.user.es_trabajador %}Mis resoluciones{% else %}Resoluciones{% endif %}</a></li>
+                <li><a href="{% url 'buscar_resoluciones' %}">Buscar resoluciones</a></li>
+            {% endif %}
+            {% if perms.sportHub.add_resuelve and request.user.es_trabajador %}
+                <li><a href="{% url 'crear_resolver_incidencia' %}">Resolver incidencia</a></li>
+            {% endif %}
+
+            {# ---- Administrador #}
+            {% if perms.sportHub.view_trabajador %}
+                <li><a href="{% url 'trabajadores_descuento' %}">Ejercicio 9</a></li>
+                <li><a href="{% url 'trabajadores_incidencias' %}">Ejercicio 10</a></li>
+                <li><a href="{% url 'lista_trabajadores' %}">Trabajadores</a></li>
+                <li><a href="{% url 'buscar_trabajadores' %}">Buscar trabajadores</a></li>
+            {% endif %}
+            {% if perms.sportHub.view_usuario %}
+                <li><a href="{% url 'lista_usuarios' %}">Usuarios</a></li>
+                <li><a href="{% url 'buscar_usuarios' %}">Buscar usuarios</a></li>
+            {% endif %}
+            {% if perms.sportHub.view_direccion %}
+                <li><a href="{% url 'lista_direcciones' %}">Direcciones</a></li>
+                <li><a href="{% url 'buscar_direcciones' %}">Buscar direcciones</a></li>
+            {% endif %}
+            {% if perms.sportHub.add_direccion %}
+                <li><a href="{% url 'crear_direccion' %}">Crear dirección</a></li>
+            {% endif %}
+            {% if perms.sportHub.add_polideportivo %}
+                <li><a href="{% url 'crear_polideportivo' %}">Crear polideportivo</a></li>
+            {% endif %}
+            {% if perms.sportHub.view_administrador %}
+                <li><a href="{% url 'probar_400' %}">Probar error 400</a></li>
+                <li><a href="{% url 'probar_403' %}">Probar error 403</a></li>
+                <li><a href="{% url 'probar_404' %}">Probar error 404</a></li>
+                <li><a href="{% url 'probar_500' %}">Probar error 500</a></li>
+            {% endif %}
+
+            <li><a href="{% url 'password_change' %}">Cambiar contraseña</a></li>
+            <li>
+                {# El logout debe hacerse por POST #}
+                <form action="{% url 'logout' %}" method="post" class="form-logout">
+                    {% csrf_token %}
+                    <button type="submit">Logout ({{ request.user.username }})</button>
+                </form>
+            </li>
+
+        {% else %}
+            <li><a href="{% url 'login' %}">Login</a></li>
+            <li><a href="{% url 'registro' %}">Registrarse</a></li>
+        {% endif %}
     </ul>
 </nav>

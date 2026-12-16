@@ -5,12 +5,19 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_trabajador %}
     {% for trabajador in trabajadores %}
         <div class="fila-usuario">
             <span>{{ trabajador }}</span>
-            <a href="{% url 'trabajador_eliminar' trabajador.pk %}" class="btn btn-danger">Eliminar</a>
+            {% if perms.sportHub.change_trabajador %}<a href="{% url 'actualizar_trabajador' trabajador.pk %}">Editar</a>{% endif %}
+            {% if perms.sportHub.delete_trabajador %}<a href="{% url 'trabajador_eliminar' trabajador.pk %}" class="btn btn-danger">Eliminar</a>{% endif %}
         </div>
     {% empty %}
         <p>No hay trabajadores.</p>
     {% endfor %}
+{% elif not request.user.is_authenticated %}
+    {% include "aviso_login.html" %}
+{% else %}
+    {% include "sin_permiso.html" %}
+{% endif %}
 {% endblock %}

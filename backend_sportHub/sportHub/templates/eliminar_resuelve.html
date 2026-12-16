@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.delete_resuelve %}
     <p class="aviso">
         ¿Seguro que quieres eliminar esta resolución? Solo se borra el registro de que el
         trabajador resolvió la incidencia; ni el trabajador ni la incidencia se eliminan.
@@ -18,4 +19,9 @@
         <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
         <a href="{% url 'lista_resuelve' %}">Cancelar</a>
     </form>
+{% elif not request.user.is_authenticated %}
+    {% include "aviso_login.html" %}
+{% else %}
+    {% include "sin_permiso.html" %}
+{% endif %}
 {% endblock %}

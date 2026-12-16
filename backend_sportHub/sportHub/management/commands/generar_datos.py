@@ -2,6 +2,8 @@ import random
 from datetime import timedelta
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+from django.contrib.auth.hashers import make_password
+from django.contrib.auth.models import Group
 from faker import Faker
 from sportHub.models import *
 
@@ -12,16 +14,65 @@ class Command(BaseCommand):
     def handle(self, *args, **kwargs):
         fake = Faker('es_ES')
 
-        # Crear 10 Direcciones
+        # Contraseña común de todos los usuarios de prueba (se guarda cifrada)
+        PASSWORD = 'SportHub2026!'
+        password_cifrada = make_password(PASSWORD)
+        grupos = {nombre: Group.objects.get_or_create(name=nombre)[0]
+                  for nombre in ('administradores', 'clientes', 'trabajadores')}
+
+        def datos_usuario(username=None):
+            return dict(
+                username=username or fake.unique.user_name()[:20],
+                first_name=fake.first_name(),
+                last_name=fake.last_name(),
+                email=fake.unique.email(),
+                dni=fake.unique.nif(),
+                password=password_cifrada,
+                telefono=random.randint(600000000, 699999999),
+                fechaAlta=fake.date_between(start_date='-2y', end_date='today'),
+            )
+
+        # Crear 10 Administradores (el primero es "admin", superusuario del panel de Django)
+        administradores = []
+        for i in range(10):
+            a = Administrador.objects.create(
+                **datos_usuario('admin' if i == 0 else None),
+                cargo=fake.job()[:50],
+                nivelAcceso=random.choice([1, 2, 3]),
+                fechaNombramiento=fake.date_between(start_date='-3y', end_date='today'),
+                is_staff=(i == 0),
+                is_superuser=(i == 0),
+            )
+            a.groups.add(grupos['administradores'])
+            administradores.append(a)
+
+        # Administrador sin polideportivo (sirve para probar "Crear polideportivo")
+        admin2 = Administrador.objects.create(
+            **datos_usuario('admin2'), cargo='Gestor de nuevas instalaciones', nivelAcceso=2)
+        admin2.groups.add(grupos['administradores'])
+
+        # Crear 10 Direcciones (cada una la crea un administrador)
         direcciones = []
-        for _ in range(10):
+        for i in range(10):
             d = Direccion.objects.create(
-                codigoPostal=random.randint(1000, 52999),
+                codigoPostal=random.randint(10000, 52999),
                 ciudad=fake.city(),
                 provincia=random.choice(['Sevilla', 'Madrid', 'Barcelona', 'Valencia', 'Málaga']),
-                calleNumero=fake.street_address()
+                calleNumero=fake.street_address(),
+                creado_por=administradores[i],
             )
             direcciones.append(d)
+        direcciones[0].ciudad = 'Tarragona'   # la usa el enlace "Ejercicio 2" del menú
+        direcciones[0].save()
+        # 2 direcciones libres creadas por admin2
+        for _ in range(2):
+            Direccion.objects.create(
+                codigoPostal=random.randint(10000, 52999),
+                ciudad=fake.city(),
+                provincia=random.choice(['Sevilla', 'Madrid', 'Barcelona', 'Valencia', 'Málaga']),
+                calleNumero=fake.street_address(),
+                creado_por=admin2,
+            )
 
         # Crear 10 Descuentos
         descuentos = []
@@ -32,60 +83,32 @@ class Command(BaseCommand):
                 codigo=fake.unique.bothify('DESC-????-####').upper(),
                 fechaInicio=inicio,
                 fechaFin=inicio + timedelta(days=random.randint(30, 365)),
-                activo=fake.boolean()
+                activo=(len(descuentos) % 3 != 2)   # algunos activos y otros no
             )
             descuentos.append(d)
 
-        # Crear 10 Usuarios
+        # Crear 10 Clientes (usuarios que reservan pistas y reportan incidencias)
         usuarios = []
-        for _ in range(10):
-            u = Usuario.objects.create(
-                nombreUsuario=fake.unique.user_name()[:20],
-                nombre=fake.first_name(),
-                apellidos=fake.last_name(),
-                correoElectronico=fake.unique.email(),
-                dni=fake.unique.nif(),
-                contrasenia=fake.unique.sha256(),
-                telefono=random.randint(600000000, 699999999),
-                fechaAlta=fake.date_between(start_date='-2y', end_date='today')
+        for i in range(10):
+            c = Cliente.objects.create(
+                **datos_usuario('cliente1' if i == 0 else None),
+                fechaNacimiento=fake.date_of_birth(minimum_age=16, maximum_age=70),
+                tipoAbono=random.choice(['BAS', 'PRE']),
             )
-            usuarios.append(u)
-
-        # Crear 10 Administradores
-        administradores = []
-        for _ in range(10):
-            a = Administrador.objects.create(
-                nombreUsuario=fake.unique.user_name()[:20],
-                nombre=fake.first_name(),
-                apellidos=fake.last_name(),
-                correoElectronico=fake.unique.email(),
-                dni=fake.unique.nif(),
-                contrasenia=fake.unique.sha256(),
-                telefono=random.randint(600000000, 699999999),
-                fechaAlta=fake.date_between(start_date='-2y', end_date='today'),
-                cargo=fake.job()[:50],
-                nivelAcceso=random.choice([1, 2, 3]),
-                fechaNombramiento=fake.date_between(start_date='-3y', end_date='today')
-            )
-            administradores.append(a)
+            c.groups.add(grupos['clientes'])
+            usuarios.append(c)
 
         # Crear 10 Trabajadores
         trabajadores = []
-        for _ in range(10):
+        for i in range(10):
             t = Trabajador.objects.create(
-                nombreUsuario=fake.unique.user_name()[:20],
-                nombre=fake.first_name(),
-                apellidos=fake.last_name(),
-                correoElectronico=fake.unique.email(),
-                dni=fake.unique.nif(),
-                contrasenia=fake.unique.sha256(),
-                telefono=random.randint(600000000, 699999999),
-                fechaAlta=fake.date_between(start_date='-2y', end_date='today'),
+                **datos_usuario('trabajador1' if i == 0 else None),
                 codigoDescuento=fake.unique.bothify('TRAB-????-####').upper(),
-                puesto=fake.job()[:50],
+                puesto=fake.job()[:50].replace('0', ''),
                 fechaContratacion=fake.date_between(start_date='-5y', end_date='today'),
-                descuento=random.choice(descuentos)
+                descuento=random.choice(descuentos),
             )
+            t.groups.add(grupos['trabajadores'])
             trabajadores.append(t)
 
         # Crear 10 Notificaciones
@@ -165,3 +188,5 @@ class Command(BaseCommand):
             )
 
         self.stdout.write(self.style.SUCCESS('Datos generados correctamente'))
+        self.stdout.write(f'Usuarios de prueba (contraseña {PASSWORD}): '
+                          'admin / admin2 (administrador), cliente1 (cliente), trabajador1 (trabajador)')

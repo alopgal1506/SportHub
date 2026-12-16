@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Registro de usuario</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% if request.user.is_authenticated %}
+        <p class="aviso">Ya has iniciado sesión, no puedes registrarte de nuevo.</p>
+    {% else %}
+        <form method="post" action="{% url 'registro' %}">
+            {% csrf_token %}
+
+            {{ formulario.non_field_errors }}
+
+            <fieldset>
+                <legend>Datos comunes</legend>
+                {{ formulario.rol.as_field_group }}
+                {{ formulario.username.as_field_group }}
+                {{ formulario.first_name.as_field_group }}
+                {{ formulario.last_name.as_field_group }}
+                {{ formulario.email.as_field_group }}
+                {{ formulario.dni.as_field_group }}
+                {{ formulario.telefono.as_field_group }}
+                {{ formulario.password1.as_field_group }}
+                {{ formulario.password2.as_field_group }}
+            </fieldset>
+
+            {# Estos campos dependen del tipo de usuario elegido (se muestran/ocultan con script.js) #}
+            <fieldset id="campos-cliente">
+                <legend>Datos de cliente</legend>
+                {{ formulario.fechaNacimiento.as_field_group }}
+                {{ formulario.tipoAbono.as_field_group }}
+            </fieldset>
+
+            <fieldset id="campos-trabajador">
+                <legend>Datos de trabajador</legend>
+                {{ formulario.puesto.as_field_group }}
+                {{ formulario.fechaContratacion.as_field_group }}
+                {{ formulario.codigoDescuento.as_field_group }}
+                {{ formulario.descuento.as_field_group }}
+            </fieldset>
+
+            <button type="submit">Registrarse</button>
+        </form>
+        <p>¿Ya tienes cuenta? <a href="{% url 'login' %}">Inicia sesión</a></p>
+    {% endif %}
+{% endblock %}

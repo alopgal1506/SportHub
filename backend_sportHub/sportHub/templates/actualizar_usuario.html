@@ -5,41 +5,37 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.change_usuario %}
 <form method="POST" action="{% url 'actualizar_usuario' usuario.pk %}">     
     {% csrf_token %}
 
 <p>
-    {{ formulario.nombreUsuario.label_tag }}
-    {{ formulario.nombreUsuario }}
-    {{ formulario.nombreUsuario.errors }}
+    {{ formulario.username.label_tag }}
+    {{ formulario.username }}
+    {{ formulario.username.errors }}
 </p>
 
 <p>
-    {{ formulario.nombre.label_tag }}
-    {{ formulario.nombre }}
-    {{ formulario.nombre.errors }}
+    {{ formulario.first_name.label_tag }}
+    {{ formulario.first_name }}
+    {{ formulario.first_name.errors }}
 </p>
 
 <p>
-    {{ formulario.apellidos.label_tag }}
-    {{ formulario.apellidos }}
-    {{ formulario.apellidos.errors }}
+    {{ formulario.last_name.label_tag }}
+    {{ formulario.last_name }}
+    {{ formulario.last_name.errors }}
 </p>
 <p>
-    {{ formulario.correoElectronico.label_tag }}
-    {{ formulario.correoElectronico }}
-    {{ formulario.correoElectronico.errors }}
+    {{ formulario.email.label_tag }}
+    {{ formulario.email }}
+    {{ formulario.email.errors }}
 </p>
 
 <p>
     {{ formulario.dni.label_tag }}
     {{ formulario.dni }}
     {{ formulario.dni.errors }}
-</p>
-<p>
-    {{ formulario.contrasenia.label_tag }}
-    {{ formulario.contrasenia }}
-    {{ formulario.contrasenia.errors }}
 </p>
 <p>
     {{ formulario.telefono.label_tag }}
@@ -55,4 +51,9 @@
 <button type="submit">Actualizar Usuario</button>
 
 </form>
+{% elif not request.user.is_authenticated %}
+    {% include "aviso_login.html" %}
+{% else %}
+    {% include "sin_permiso.html" %}
+{% endif %}
 {% endblock %}

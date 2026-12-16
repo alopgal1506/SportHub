@@ -3,17 +3,36 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Inicio</title>
+    <title>SportHub</title>
     <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
 </head>
 <body>
     {% include "nav.html" %}
     <header>
+        {# Variables guardadas en la sesión: aparecen siempre en la cabecera y se borran al hacer logout #}
+        <div class="sesion-info">
+            {% if request.user.is_authenticated %}
+                <span><strong>Usuario:</strong> {{ request.session.nombre_usuario }}</span>
+                <span><strong>Tipo:</strong> {{ request.session.rol_usuario }}</span>
+                <span><strong>Email:</strong> {{ request.session.email_usuario }}</span>
+                <span><strong>Sesión iniciada:</strong> {{ request.session.fecha_login }}</span>
+                <span><strong>Páginas visitadas:</strong> {{ request.session.paginas_visitadas }}</span>
+            {% else %}
+                <span>Visitante: no has iniciado sesión</span>
+            {% endif %}
+        </div>
         <img src="{% static 'img/imagen.png' %}" alt="Imagen de bienvenida">
         {% block cabecera %}
         {% endblock %}
     </header>
     <main>
+        {% if messages %}
+            <ul class="mensajes">
+                {% for mensaje in messages %}
+                    <li class="mensaje-{{ mensaje.tags }}">{{ mensaje }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
         {% block contenido %}{% endblock %}
     </main>
     {% include "footer.html" %}

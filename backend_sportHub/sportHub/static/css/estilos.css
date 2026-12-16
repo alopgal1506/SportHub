@@ -105,3 +105,65 @@ img {
     width: 150px;
     height: auto;
 }
+
+/* ---- Sesión, mensajes y formularios (autenticación) ---- */
+.sesion-info {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 20px;
+    font-size: 14px;
+    background-color: rgba(0, 0, 0, 0.18);
+    padding: 8px 12px;
+    margin: -30px -15px 20px;
+}
+
+.mensajes {
+    list-style: none;
+    margin-bottom: 20px;
+}
+
+.mensajes li {
+    padding: 10px 14px;
+    border-radius: 4px;
+    background-color: #d6eaf8;
+    border: 1px solid #3498db;
+    margin-bottom: 6px;
+}
+
+.mensajes li.mensaje-success { background-color: #d5f5e3; border-color: #27ae60; }
+.mensajes li.mensaje-error { background-color: #fadbd8; border-color: #c0392b; }
+
+.aviso {
+    background-color: #fcf3cf;
+    border: 1px solid #f1c40f;
+    border-radius: 4px;
+    padding: 10px 14px;
+    margin-bottom: 15px;
+}
+
+.form-logout { display: inline; }
+
+.form-logout button {
+    color: white;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 4px;
+    background-color: #c0392b;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+fieldset {
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    padding: 12px 15px;
+    margin-bottom: 15px;
+    background-color: white;
+}
+
+fieldset legend { padding: 0 6px; font-weight: bold; }
+fieldset div { margin-bottom: 8px; }
+fieldset label { display: block; font-weight: bold; }
+.errorlist { color: #c0392b; list-style: none; font-size: 14px; }
+.helptext { display: block; color: #666; font-size: 12px; }

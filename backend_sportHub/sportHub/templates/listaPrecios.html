@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_pista %}
     <div>
         <h2>Precio medio por hora: {{ media|floatformat:1 }}</h2>
         <h2>Precio máximo por hora: {{ maximo }}</h2>
@@ -12,4 +13,9 @@
         <h2>Número total de pistas: {{ total }}</h2>
     </div>
     <a href="{% url 'index' %}">Volver al inicio</a>
+{% elif not request.user.is_authenticated %}
+    {% include "aviso_login.html" %}
+{% else %}
+    {% include "sin_permiso.html" %}
+{% endif %}
 {% endblock %}

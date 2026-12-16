@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.change_direccion %}
 <form method="POST" action="{% url 'actualizar_direccion' direccion.pk %}">     
     {% csrf_token %}
 
@@ -35,4 +36,9 @@
 <button type="submit">Actualizar dirección</button>
 
 </form>
+{% elif not request.user.is_authenticated %}
+    {% include "aviso_login.html" %}
+{% else %}
+    {% include "sin_permiso.html" %}
+{% endif %}
 {% endblock %}
