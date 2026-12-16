@@ -1,9 +1,12 @@
 from datetime import date, time
 from django.db import models
 from django.utils import timezone
+from django.contrib.auth.models import AbstractUser
 
 
-class Usuario(models.Model):
+class Usuario(AbstractUser):
+    ADMINISTRADOR, TRABAJADOR, CLIENTE = 1, 2, 3
+    ROLES = ((1, 'administrador'), (2, 'trabajador'), (3, 'cliente'))
     idUsuario = models.AutoField(primary_key=True)
     nombreUsuario = models.CharField(max_length=20, unique=True)
     nombre = models.CharField(max_length=20)
@@ -27,7 +30,8 @@ class Usuario(models.Model):
         return f"{self.nombreUsuario} ({self.nombre} {self.apellidos}) - DNI: {self.dni}"
 
 
-class Administrador(Usuario):
+class Administrador(models.Model):
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE)
     cargo = models.CharField(max_length=50)
     nivelAcceso = models.IntegerField(default=1, choices=[(1, "Básico"), (2, "Medio"), (3, "Total")])
     fechaNombramiento = models.DateField(default=date.today)
@@ -47,8 +51,14 @@ class Descuento(models.Model):
     def __str__(self):
         return f"Descuento {self.codigo}: {self.porcentaje}%"
 
+class Cliente(models.Model):
+    ABONO = ((1, 'administrador'), (2, 'trabajador'), (3, 'cliente'))
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE)
+    fechaNacimiento = models.DateField(null=True, blank=True)
+    tipoAbono = models.CharField(max_length=5, default="NING",choices=ABONO)
 
-class Trabajador(Usuario):
+class Trabajador(models.Model):
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE)
     codigoDescuento = models.CharField(max_length=20, unique=True)
     puesto = models.CharField(max_length=50)
     fechaContratacion = models.DateField()
