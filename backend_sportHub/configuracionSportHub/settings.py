@@ -52,6 +52,7 @@ MIDDLEWARE = [
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
     "debug_toolbar.middleware.DebugToolbarMiddleware",
     'django.contrib.auth.middleware.AuthenticationMiddleware',
+    'sportHub.middleware.VariablesSesionMiddleware',
 ]
 
 ROOT_URLCONF = 'configuracionSportHub.urls'
@@ -59,7 +60,7 @@ ROOT_URLCONF = 'configuracionSportHub.urls'
 TEMPLATES = [
     {
         'BACKEND': 'django.template.backends.django.DjangoTemplates',
-        'DIRS': [],
+        'DIRS': [BASE_DIR / 'sportHub' / 'templates'],
         'APP_DIRS': True,
         'OPTIONS': {
             'context_processors': [

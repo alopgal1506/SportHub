@@ -1,9 +1,18 @@
 {% extends "base.html" %}
 
 {% block cabecera %}
-    <h1>Esto es la cabecera</h1>
+    <h1>SportHub</h1>
 {% endblock %}
 
 {% block contenido %}
-    <p>Fecha Inicio: {{request.session.fecha_inicio}}</p>
+    {% if request.user.is_authenticated %}
+        <p>Bienvenido, {{ request.user.first_name|default:request.user.username }}.</p>
+        <p>Fecha Inicio: {{ request.session.fecha_inicio }}</p>
+    {% else %}
+        <p>Bienvenido a SportHub. Inicia sesión o regístrate para acceder a las funciones de la aplicación.</p>
+        <p>
+            <a href="{% url 'login' %}">Login</a> |
+            <a href="{% url 'registrar_usuario' %}">Registrarse</a>
+        </p>
+    {% endif %}
 {% endblock %}

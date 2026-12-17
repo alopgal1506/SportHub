@@ -9,11 +9,33 @@
 <body>
     {% include "nav.html" %}
     <header>
+        <div class="datos-sesion">
+            <span>Inicio de sesión de navegación: {{ request.session.fecha_inicio }}</span>
+            <span>Visitas: {{ request.session.visitas }}</span>
+            {% if request.user.is_authenticated %}
+                <span>Rol: {{ request.session.rol }}</span>
+                <span>Último login: {{ request.session.fecha_login }}</span>
+            {% endif %}
+        </div>
         <img src="{% static 'img/imagen.png' %}" alt="Imagen de bienvenida">
         {% block cabecera %}
         {% endblock %}
     </header>
     <main>
+        {% if request.user.is_authenticated %}
+            <p class="sesion">Conectado como <strong>{{ request.user.username }}</strong></p>
+        {% else %}
+            <p class="sesion">No has iniciado sesión.</p>
+        {% endif %}
+
+        {% if messages %}
+            <ul class="mensajes">
+                {% for mensaje in messages %}
+                    <li class="{{ mensaje.tags }}">{{ mensaje }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
         {% block contenido %}{% endblock %}
     </main>
     {% include "footer.html" %}

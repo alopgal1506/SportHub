@@ -25,6 +25,9 @@ from django.db.models import Q
 from django.db.models import Prefetch
 from .forms import BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm, BusquedaAvanzadaPolideportivoForm, BusquedaAvanzadaResuelveForm, BusquedaAvanzadaTrabajadorForm, BusquedaAvanzadaUsuarioForm
 
+def es_admin(user):
+    return user.is_superuser or user.rol == Usuario.ADMINISTRADOR
+
 # Create your views here.
 def index(request):
     if "fecha_inicio" not in request.session:
@@ -242,14 +245,19 @@ def buscar_usuarios(request):
             mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
             QSusuarios = Usuario.objects.all()
 
+            # Filtro por usuario logueado: solo los administradores ven a todos
+            if not es_admin(request.user):
+                QSusuarios = QSusuarios.filter(pk=request.user.pk)
+                mensaje_busqueda += "Solo se muestran tus propios datos.\n"
+
             texto = formulario.cleaned_data.get('texto')
             tipo = formulario.cleaned_data.get('tipo')
             fecha_desde = formulario.cleaned_data.get('fecha_alta_desde')
 
             if texto:
                 QSusuarios = QSusuarios.filter(
-                    Q(nombreUsuario__icontains=texto) | Q(nombre__icontains=texto) |
-                    Q(apellidos__icontains=texto) | Q(correoElectronico__icontains=texto))
+                    Q(username__icontains=texto) | Q(first_name__icontains=texto) |
+                    Q(last_name__icontains=texto) | Q(email__icontains=texto))
                 mensaje_busqueda += f"Nombre, apellidos, usuario o correo que contenga: {texto}\n"
 
             if tipo == 'administrador':
@@ -262,7 +270,7 @@ def buscar_usuarios(request):
                 mensaje_busqueda += f"Tipo de usuario: {tipo}\n"
 
             if fecha_desde:
-                QSusuarios = QSusuarios.filter(fechaAlta__gte=fecha_desde)
+                QSusuarios = QSusuarios.filter(date_joined__date__gte=fecha_desde)
                 mensaje_busqueda += f"Dado de alta desde: {fecha_desde.strftime('%d/%m/%Y')}\n"
 
             usuarios = QSusuarios.all()
@@ -316,7 +324,10 @@ def buscar_incidencias(request):
         if formulario.is_valid():
             mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
             QSincidencias = Incidencia.objects.all()
-
+            if request.user.rol == Usuario.CLIENTE and not request.user.is_superuser:
+                QSincidencias = QSincidencias.filter(reportada_por=request.user)
+                mensaje_busqueda += "Solo se muestran las incidencias que has reportado.\n"
+                
             texto = formulario.cleaned_data.get('texto')
             num_pista = formulario.cleaned_data.get('num_pista')
             fecha_desde = formulario.cleaned_data.get('fecha_desde')
@@ -344,13 +355,22 @@ def buscar_incidencias(request):
 
 @permission_required('sportHub.view_resuelve')
 def buscar_resoluciones(request):
+    es_trabajador = request.user.rol == Usuario.TRABAJADOR and not request.user.is_superuser
 
     if len(request.GET) > 0:
         formulario = BusquedaAvanzadaResuelveForm(request.GET)
+        if es_trabajador:
+            formulario.fields['trabajador'].queryset = Trabajador.objects.filter(usuario=request.user)
 
         if formulario.is_valid():
             mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
-            QSresoluciones = Resuelve.objects.select_related('idUsuario', 'idIncidencia')
+            QSresoluciones = Resuelve.objects.select_related(
+                'idUsuario__usuario', 'idIncidencia')
+
+            # Filtro por usuario logueado
+            if es_trabajador:
+                QSresoluciones = QSresoluciones.filter(idUsuario__usuario=request.user)
+                mensaje_busqueda += "Solo se muestran tus resoluciones.\n"
 
             texto = formulario.cleaned_data.get('texto')
             trabajador = formulario.cleaned_data.get('trabajador')
@@ -362,7 +382,7 @@ def buscar_resoluciones(request):
 
             if trabajador is not None:
                 QSresoluciones = QSresoluciones.filter(idUsuario=trabajador)
-                mensaje_busqueda += f"Trabajador: {trabajador.nombreUsuario}\n"
+                mensaje_busqueda += f"Trabajador: {trabajador.usuario.username}\n"
 
             if fecha_desde is not None:
                 QSresoluciones = QSresoluciones.filter(fecha_resolver__date__gte=fecha_desde)
@@ -373,6 +393,8 @@ def buscar_resoluciones(request):
                           {'resoluciones': resoluciones, 'mensaje_busqueda': mensaje_busqueda})
     else:
         formulario = BusquedaAvanzadaResuelveForm(None)
+        if es_trabajador:
+            formulario.fields['trabajador'].queryset = Trabajador.objects.filter(usuario=request.user)
 
     return render(request, 'buscar_resoluciones.html', {'formulario': formulario})
 
@@ -419,7 +441,12 @@ def buscar_trabajadores(request):
 
         if formulario.is_valid():
             mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
-            QStrabajadores = Trabajador.objects.select_related('descuento')
+            QStrabajadores = Trabajador.objects.select_related('descuento', 'usuario')
+
+            # Filtro por usuario logueado
+            if request.user.rol == Usuario.TRABAJADOR and not request.user.is_superuser:
+                QStrabajadores = QStrabajadores.filter(usuario=request.user)
+                mensaje_busqueda += "Solo se muestran tus datos de trabajador.\n"
 
             texto = formulario.cleaned_data.get('texto')
             descuento_activo = formulario.cleaned_data.get('descuento_activo')
@@ -427,8 +454,8 @@ def buscar_trabajadores(request):
 
             if texto:
                 QStrabajadores = QStrabajadores.filter(
-                    Q(nombreUsuario__icontains=texto) | Q(nombre__icontains=texto) |
-                    Q(apellidos__icontains=texto) | Q(puesto__icontains=texto))
+                    Q(usuario__username__icontains=texto) | Q(usuario__first_name__icontains=texto) |
+                    Q(usuario__last_name__icontains=texto) | Q(puesto__icontains=texto))
                 mensaje_busqueda += f"Usuario, nombre, apellidos o puesto que contengan: {texto}\n"
 
             if descuento_activo is not None:
@@ -449,78 +476,65 @@ def buscar_trabajadores(request):
 
 @permission_required('sportHub.add_usuario')
 def crear_usuario(request):
-
     if request.method == 'POST':
         formulario = UsuarioForm(request.POST)
-
         if formulario.is_valid():
+            formulario.instance.creado_por = request.user
             formulario.save()
             return redirect('index')
-
     else:
         formulario = UsuarioForm()
-
     return render(request, 'crear_usuario.html', {'formulario': formulario})
 
 @permission_required('sportHub.add_direccion')
 def crear_direccion(request):
-
     if request.method == 'POST':
         formulario = DireccionForm(request.POST)
-
         if formulario.is_valid():
+            formulario.instance.creado_por = request.user
             formulario.save()
             return redirect('index')
-
     else:
         formulario = DireccionForm()
-
     return render(request, 'crear_direccion.html', {'formulario': formulario})
 
 @permission_required('sportHub.add_polideportivo')
 def crear_polideportivo(request):
-
     if request.method == 'POST':
         formulario = PolideportivoForm(request.POST)
-
         if formulario.is_valid():
+            formulario.instance.creado_por = request.user
             formulario.save()
             return redirect('index')
-
     else:
         formulario = PolideportivoForm()
-
     return render(request, 'crear_polideportivo.html', {'formulario': formulario})
 
 @permission_required('sportHub.add_incidencia')
 def crear_incidencia(request):
-
     if request.method == 'POST':
         formulario = IncidenciaForm(request.POST)
-
         if formulario.is_valid():
+            formulario.instance.creado_por = request.user
             formulario.save()
             return redirect('index')
-
     else:
         formulario = IncidenciaForm()
-
     return render(request, 'crear_incidencia.html', {'formulario': formulario})
 
-@permission_required('sportHub.add_trabajador')
-def crear_trabajador(request):
 
+permission_required('sportHub.add_trabajador')
+def crear_trabajador(request):
     if request.method == 'POST':
         formulario = TrabajadorForm(request.POST)
-
         if formulario.is_valid():
+            formulario.instance.creado_por = request.user
             formulario.save()
             return redirect('index')
-
     else:
         formulario = TrabajadorForm()
-
     return render(request, 'crear_trabajador.html', {'formulario': formulario})
+
 
 @permission_required('sportHub.add_resuelve')
 def crear_resolver_incidencia(request):
@@ -532,7 +546,6 @@ def crear_resolver_incidencia(request):
             return redirect('index')
     else:
         formulario = ResuelveForm(request=request)
-
     return render(request, 'crear_resolver_incidencia.html', {'formulario': formulario})
 
 @permission_required('sportHub.view_usuario')
@@ -655,19 +668,30 @@ def trabajador_eliminar(request, trabajador_id):
 def actualizar_usuario(request, usuario_id):
     usuario = get_object_or_404(Usuario, pk=usuario_id)
 
+    # Solo puede editar su propio perfil o el administrador
+    es_propio = request.user.pk == usuario.pk
+    if not es_propio and not request.user.has_perm('sportHub.change_usuario'):
+        raise PermissionDenied
+
     if request.method == 'POST':
         formulario = UsuarioForm(request.POST, instance=usuario)
+
+        # Un usuario sin permiso de gestión no puede cambiarse el rol
+        if not request.user.has_perm('sportHub.change_usuario'):
+            formulario.fields.pop('rol', None)
 
         if formulario.is_valid():
             formulario.save()
             return redirect('index')
     else:
         formulario = UsuarioForm(instance=usuario)
+        if not request.user.has_perm('sportHub.change_usuario'):
+            formulario.fields.pop('rol', None)
 
     return render(request, 'actualizar_usuario.html', {
-    'formulario': formulario,
-    'usuario': usuario
-})
+        'formulario': formulario,
+        'usuario': usuario
+    })
 
 @permission_required('sportHub.change_direccion')
 def actualizar_direccion(request, direccion_id):

@@ -16,6 +16,7 @@ class Usuario(AbstractUser):
     telefono = models.IntegerField(null=True, blank=True)
     notificaciones = models.ManyToManyField('Notificacion', related_name='destinatarios', blank=True)
     incidencias_reportadas = models.ManyToManyField('Incidencia', related_name='reportada_por', blank=True)
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
 
     def __str__(self):
         return f"{self.username} ({self.first_name} {self.last_name})"
@@ -78,6 +79,8 @@ class Direccion(models.Model):
     ciudad = models.CharField(max_length=50)
     provincia = models.CharField(max_length=50, blank=True)
     calleNumero = models.TextField()
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
 
     def __str__(self):
         return f"{self.calleNumero}, {self.codigoPostal} {self.ciudad}"
@@ -111,6 +114,8 @@ class Sistema_Control(models.Model):
     direccion_IP = models.GenericIPAddressField()
     modelo_fabricante = models.CharField(max_length=6)
     fecha_instalacion = models.DateField(default=date.today)
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
 
     def __str__(self):
         return f"Sistema {self.modelo_fabricante} (serie {self.num_serie}, IP {self.direccion_IP})"
@@ -137,6 +142,7 @@ class Incidencia(models.Model):
     descripcion = models.TextField()
     num_pista = models.IntegerField()
     fecha = models.DateTimeField(default=timezone.now)
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
 
     def __str__(self):
         return f"Incidencia {self.idIncidencia}: {self.titulo} (pista {self.num_pista})"
@@ -173,7 +179,8 @@ class Resuelve(models.Model):
     idIncidencia = models.ForeignKey(Incidencia, on_delete=models.CASCADE)
     fecha_resolver = models.DateTimeField(default=timezone.now)
     observaciones = models.TextField(blank=True)
-    
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+
     def __str__(self):
         return f"{self.idUsuario.usuario.username} resolvió la incidencia {self.idIncidencia_id}"
         
