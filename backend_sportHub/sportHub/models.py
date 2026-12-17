@@ -1,39 +1,63 @@
 from datetime import date, time
 from django.db import models
 from django.utils import timezone
+from django.contrib.auth.models import AbstractUser
 
+class Usuario(AbstractUser):
+    ADMINISTRADOR = 1
+    CLIENTE = 2
+    TRABAJADOR = 3
+    ROLES = ((ADMINISTRADOR, 'administrador'), (CLIENTE, 'cliente'), (TRABAJADOR, 'trabajador'))
 
-class Usuario(models.Model):
     idUsuario = models.AutoField(primary_key=True)
-    nombreUsuario = models.CharField(max_length=20, unique=True)
-    nombre = models.CharField(max_length=20)
-    apellidos = models.CharField(max_length=50)
-    correoElectronico = models.EmailField(max_length=200, unique=True)
-    dni = models.CharField(max_length=9, unique=True)
-    contrasenia = models.CharField(max_length=128, help_text="Contraseña cifrada")
+    rol = models.PositiveSmallIntegerField(choices=ROLES, default=ADMINISTRADOR)
+    email = models.EmailField(unique=True)
+    dni = models.CharField(max_length=9, unique=True, null=True, blank=True)
     telefono = models.IntegerField(null=True, blank=True)
-    fechaAlta = models.DateField(default=date.today)
-
-    # N:M Recibe
-    notificaciones = models.ManyToManyField(
-        'Notificacion', related_name='destinatarios', blank=True
-    )
-    # N:M  Reporta 
-    incidencias_reportadas = models.ManyToManyField(
-        'Incidencia', related_name='reportada_por', blank=True
-    )
+    notificaciones = models.ManyToManyField('Notificacion', related_name='destinatarios', blank=True)
+    incidencias_reportadas = models.ManyToManyField('Incidencia', related_name='reportada_por', blank=True)
 
     def __str__(self):
-        return f"{self.nombreUsuario} ({self.nombre} {self.apellidos}) - DNI: {self.dni}"
+        return f"{self.username} ({self.first_name} {self.last_name})"
 
 
-class Administrador(Usuario):
+class Administrador(models.Model):
+    usuario = models.OneToOneField(
+        Usuario,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True
+    )
     cargo = models.CharField(max_length=50)
-    nivelAcceso = models.IntegerField(default=1, choices=[(1, "Básico"), (2, "Medio"), (3, "Total")])
+    nivelAcceso = models.IntegerField(
+        default=1,
+        choices=[(1, "Básico"), (2, "Medio"), (3, "Total")]
+    )
     fechaNombramiento = models.DateField(default=date.today)
 
     def __str__(self):
-        return f"{super().__str__()} - Cargo: {self.cargo}"
+        return f"{self.usuario} - Cargo: {self.cargo}"
+    
+class Cliente(models.Model):
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE)
+    fecha_nacimiento = models.DateField()
+    deporte_favorito = models.CharField(max_length=30, blank=True)
+
+    def __str__(self):
+        return str(self.usuario)
+        
+class Trabajador(models.Model):
+    usuario = models.OneToOneField(Usuario, on_delete=models.CASCADE)
+    codigoDescuento = models.CharField(max_length=20, unique=True)
+    puesto = models.CharField(max_length=50)
+    fechaContratacion = models.DateField()
+    descuento = models.ForeignKey('Descuento', on_delete=models.CASCADE, related_name='trabajadores')
+    incidencias_resueltas = models.ManyToManyField(
+        'Incidencia', through='Resuelve', related_name='resolutores', blank=True)
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    
+    def __str__(self):
+        return f"{self.usuario} - Puesto: {self.puesto}"
 
 
 class Descuento(models.Model):
@@ -46,21 +70,6 @@ class Descuento(models.Model):
 
     def __str__(self):
         return f"Descuento {self.codigo}: {self.porcentaje}%"
-
-
-class Trabajador(Usuario):
-    codigoDescuento = models.CharField(max_length=20, unique=True)
-    puesto = models.CharField(max_length=50)
-    fechaContratacion = models.DateField()
-    # 1:N  Aplica
-    descuento = models.ForeignKey(Descuento, on_delete=models.CASCADE, related_name='trabajadores')
-    # N:M Resuelve 
-    incidencias_resueltas = models.ManyToManyField(
-        'Incidencia', through='Resuelve', related_name='resolutores', blank=True
-    )
-
-    def __str__(self):
-        return f"{super().__str__()} - Puesto: {self.puesto}"
 
 
 class Direccion(models.Model):
@@ -164,7 +173,7 @@ class Resuelve(models.Model):
     idIncidencia = models.ForeignKey(Incidencia, on_delete=models.CASCADE)
     fecha_resolver = models.DateTimeField(default=timezone.now)
     observaciones = models.TextField(blank=True)
-
+    
     def __str__(self):
-        return f"{self.idUsuario.nombreUsuario} resolvió la incidencia {self.idIncidencia_id}"
-   
+        return f"{self.idUsuario.usuario.username} resolvió la incidencia {self.idIncidencia_id}"
+        

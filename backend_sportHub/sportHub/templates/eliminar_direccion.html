@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.delete_direccion %}
     <p class="aviso">
         ¿Seguro que quieres eliminar esta dirección? Si hay un polideportivo en ella,
         también se eliminará con todas sus pistas.
@@ -18,4 +19,7 @@
         <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
         <a href="{% url 'lista_direcciones' %}">Cancelar</a>
     </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

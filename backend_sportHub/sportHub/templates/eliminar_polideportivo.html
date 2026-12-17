@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.delete_polideportivo %}
     <p class="aviso">
         ¿Seguro que quieres eliminar este polideportivo? También se eliminarán todas sus
         pistas. El administrador y la dirección no se borran.
@@ -18,4 +19,7 @@
         <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
         <a href="{% url 'lista_polideportivos' %}">Cancelar</a>
     </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

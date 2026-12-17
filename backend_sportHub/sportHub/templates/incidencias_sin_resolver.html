@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_resuelve %}
     {% if incidencias|length > 0 %}
         {% for incidencia in incidencias %}
             {% include "item/incidencias_sin_resolver_item.html" %}
@@ -13,4 +14,7 @@
         <p>No hay incidencias pendientes de resolver.</p>
     {% endif %}
     <a href="{% url 'index' %}">Volver al inicio</a>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

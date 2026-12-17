@@ -1,19 +1,21 @@
-
 from django.shortcuts import render, redirect, get_object_or_404
 from django.shortcuts import redirect, render
+from django.contrib.auth import login
+from django.contrib.auth.models import Group
 from django.db.models import Avg, Max, Min, Count
 from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
 from django.http import Http404
+from django.contrib.auth.decorators import login_required, permission_required
 
-
-from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
+from datetime import datetime
+from .models import Pista, Polideportivo, Notificacion,Cliente, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
 
 from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia, Resuelve
 
 from django.db.models import Q
 from django.db.models import Prefetch
-from .forms import UsuarioForm, DireccionForm, PolideportivoForm, IncidenciaForm, TrabajadorForm, ResuelveForm
+from .forms import UsuarioForm, DireccionForm, PolideportivoForm, IncidenciaForm, TrabajadorForm, ResuelveForm, RegistroForm
 from django.contrib import messages
 
 from .forms import IncidenciaEliminarForm, PolideportivoEliminarForm, ResuelveEliminarForm,DireccionEliminarForm, TrabajadorEliminarForm, UsuarioEliminarForm
@@ -25,9 +27,13 @@ from .forms import BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm
 
 # Create your views here.
 def index(request):
+    if "fecha_inicio" not in request.session:
+        request.session["fecha_inicio"] = datetime.now().strftime('%d/%m/%Y %H:%M')
+
     return render(request, 'index.html')
 
     # Mostar todas las pistas disponibles de un polideportivo
+@permission_required('sportHub.view_pista')
 def pistasDisponibles(request, idPoli, nuevoEstado):
     pistas = Pista.objects.select_related("idPolideportivo").filter(idPolideportivo = idPoli, estado = nuevoEstado)
     return render(request,'pistasDisponibles.html',{'pistas':pistas})
@@ -47,6 +53,7 @@ def pistasDisponibles(request, idPoli, nuevoEstado):
 """
 
     #Mostrar todos los polideportivos que administra un administardor en una ciudad en concreto
+@permission_required('sportHub.view_polideportivo')
 def polideportivo(requets, idAdmin, nombreCiudad):
     polideportivo = Polideportivo.objects.select_related('idUsuario', 'idDireccion').filter(idUsuario = idAdmin, idDireccion__ciudad=nombreCiudad)
     return render(requets, 'polideportivo.html', {'polideportivo': polideportivo})
@@ -67,6 +74,7 @@ def polideportivo(request, idAdmin, nombreCiudad):
 """
 
     #Pistas filtradas por tipo y estado
+@permission_required('sportHub.view_pista')
 def pistasFiltradas(request, nuevoTipo ,nuevoEstado):
     pistas = Pista.objects.filter(tipo=nuevoTipo,estado=nuevoEstado)
     return render(request,'pistasFiltradas.html', {'pistas':pistas})
@@ -81,6 +89,7 @@ def pistasFiltradas(request, nuevoTipo ,nuevoEstado):
     return render(request, 'pistasFiltradas.html', {'pistas': pistas})
 """
     # Incidencias cuyo titulo o descripcion contenga el texto con sus vistas
+@permission_required('sportHub.view_pista')
 def pistasConIncidencias(request, texto):
     incidencia = Pista.objects.prefetch_related('incidencias').filter(Q(incidencias__titulo__icontains=texto) | Q(incidencias__descripcion__icontains=texto) )
     return render(request, 'pistasConIncidencias.html', {'incidencia': incidencia, 'texto': texto})
@@ -100,6 +109,7 @@ def pistasConIncidencias(request, texto):
     return render(request, 'pistasConIncidencias.html', {'incidencia': incidencia, 'texto': texto})
 """
     # Incidencia en un año en concreto
+@permission_required('sportHub.view_resuelve')
 def incidenciasPorAno(request, ano):
     incidencias = Incidencia.objects.filter(fecha__year=ano).prefetch_related(Prefetch('pistas', queryset=Pista.objects.select_related('idPolideportivo', 'idSistema_Control', 'idUsuario'))).order_by('-fecha')
     return render(request, 'incidenciasPorAno.html', {'incidencias': incidencias,'ano': ano})
@@ -114,6 +124,7 @@ def incidenciasPorAno(request, ano):
 """
 
     # Precio AVG, MAX, MIN y el count de las pistas
+@permission_required('sportHub.view_pista')
 def listaPrecios(request):
     precio = Pista.objects.aggregate(Avg("precioHora"), Max("precioHora"), Min("precioHora"), Count("idPista"))
     media = precio["precioHora__avg"]
@@ -133,6 +144,7 @@ def listaPrecios(request):
 
 
     # Incidencias que ningun trabajdor ha resuelto
+@permission_required('sportHub.view_resuelve')
 def incidencias_sin_resolver(request):
     incidencias = Incidencia.objects.filter(resolutores__isnull=True)
 
@@ -151,6 +163,7 @@ def incidencias_sin_resolver(request):
     })
 """
     # Notificaciones de un usuario ordenadas por fecha y solo salen los 5 primeros regisros
+@permission_required('sportHub.view_notificacion')
 def notificaciones_usuario(request, id):
     notificaciones = Notificacion.objects.filter(destinatarios__idUsuario=id).order_by('-fecha_envio')[:5]
     return render(request, 'notificaciones_usuario.html', {
@@ -174,6 +187,7 @@ def notificaciones_usuario(request, id):
 """
  
     # Trabajadores que tienen un descuento del 15 % y las incidencias que han ressuelto
+@permission_required('sportHub.view_trabajador')
 def trabajadores_descuento(request):
     trabajadores = Trabajador.objects.filter(descuento__porcentaje__lt=15).prefetch_related('incidencias_resueltas')
 
@@ -197,6 +211,7 @@ def trabajadores_descuento(request):
 """
 
     # Mostrar los trabajadores y las incidencias que han resuelto
+@permission_required('sportHub.view_trabajador')
 def trabajadores_incidencias(request):
     trabajadores = Trabajador.objects.prefetch_related('incidencias_resueltas')
 
@@ -217,6 +232,7 @@ def trabajadores_incidencias(request):
     })   
 
 """
+@permission_required('sportHub.view_usuario')
 def buscar_usuarios(request):
 
     if len(request.GET) > 0:
@@ -257,6 +273,7 @@ def buscar_usuarios(request):
 
     return render(request, 'buscar_usuario.html', {'formulario': formulario})
 
+@permission_required('sportHub.view_direccion')
 def buscar_direcciones(request):
 
     if len(request.GET) > 0:
@@ -290,6 +307,7 @@ def buscar_direcciones(request):
 
     return render(request, 'buscar_direcciones.html', {'formulario': formulario})
 
+@permission_required('sportHub.view_incidencia')
 def buscar_incidencias(request):
 
     if len(request.GET) > 0:
@@ -324,6 +342,7 @@ def buscar_incidencias(request):
 
     return render(request, 'buscar_incidencias.html', {'formulario': formulario})
 
+@permission_required('sportHub.view_resuelve')
 def buscar_resoluciones(request):
 
     if len(request.GET) > 0:
@@ -357,6 +376,7 @@ def buscar_resoluciones(request):
 
     return render(request, 'buscar_resoluciones.html', {'formulario': formulario})
 
+@permission_required('sportHub.view_polideportivo')
 def buscar_polideportivos(request):
 
     if len(request.GET) > 0:
@@ -391,6 +411,7 @@ def buscar_polideportivos(request):
 
     return render(request, 'buscar_polideportivos.html', {'formulario': formulario})
 
+@permission_required('sportHub.view_trabajador')
 def buscar_trabajadores(request):
 
     if len(request.GET) > 0:
@@ -426,6 +447,7 @@ def buscar_trabajadores(request):
 
     return render(request, 'buscar_trabajadores.html', {'formulario': formulario})
 
+@permission_required('sportHub.add_usuario')
 def crear_usuario(request):
 
     if request.method == 'POST':
@@ -440,6 +462,7 @@ def crear_usuario(request):
 
     return render(request, 'crear_usuario.html', {'formulario': formulario})
 
+@permission_required('sportHub.add_direccion')
 def crear_direccion(request):
 
     if request.method == 'POST':
@@ -454,6 +477,7 @@ def crear_direccion(request):
 
     return render(request, 'crear_direccion.html', {'formulario': formulario})
 
+@permission_required('sportHub.add_polideportivo')
 def crear_polideportivo(request):
 
     if request.method == 'POST':
@@ -468,6 +492,7 @@ def crear_polideportivo(request):
 
     return render(request, 'crear_polideportivo.html', {'formulario': formulario})
 
+@permission_required('sportHub.add_incidencia')
 def crear_incidencia(request):
 
     if request.method == 'POST':
@@ -482,6 +507,7 @@ def crear_incidencia(request):
 
     return render(request, 'crear_incidencia.html', {'formulario': formulario})
 
+@permission_required('sportHub.add_trabajador')
 def crear_trabajador(request):
 
     if request.method == 'POST':
@@ -496,26 +522,26 @@ def crear_trabajador(request):
 
     return render(request, 'crear_trabajador.html', {'formulario': formulario})
 
+@permission_required('sportHub.add_resuelve')
 def crear_resolver_incidencia(request):
-
     if request.method == 'POST':
-        formulario = ResuelveForm(request.POST)
-
+        formulario = ResuelveForm(request.POST, request=request)
         if formulario.is_valid():
+            formulario.instance.creado_por = request.user
             formulario.save()
             return redirect('index')
-
     else:
-        formulario = ResuelveForm()
+        formulario = ResuelveForm(request=request)
 
     return render(request, 'crear_resolver_incidencia.html', {'formulario': formulario})
 
-
+@permission_required('sportHub.view_usuario')
 def lista_usuarios(request):
     usuarios = Usuario.objects.all()
     return render(request, 'lista_usuarios.html', {'usuarios': usuarios})
 
 
+@permission_required('sportHub.delete_usuario')
 def usuario_eliminar(request, usuario_id):
     usuario = get_object_or_404(Usuario, pk=usuario_id)
 
@@ -528,11 +554,13 @@ def usuario_eliminar(request, usuario_id):
     formulario = UsuarioEliminarForm(instance=usuario)
     return render(request, 'eliminar_usuario.html', {'formulario': formulario, 'usuario': usuario})
 
+@permission_required('sportHub.view_direccion')
 def lista_direcciones(request):
     direcciones = Direccion.objects.all()
     return render(request, 'lista_direcciones.html', {'direcciones': direcciones})
 
 
+@permission_required('sportHub.delete_direccion')
 def direccion_eliminar(request, direccion_id):
     direccion = get_object_or_404(Direccion, pk=direccion_id)
 
@@ -545,11 +573,13 @@ def direccion_eliminar(request, direccion_id):
     formulario = DireccionEliminarForm(instance=direccion)
     return render(request, 'eliminar_direccion.html', {'formulario': formulario, 'direccion': direccion})
 
+@permission_required('sportHub.view_resuelve')
 def lista_resuelve(request):
     resoluciones = Resuelve.objects.select_related('idUsuario', 'idIncidencia')
     return render(request, 'lista_resuelve.html', {'resoluciones': resoluciones})
 
 
+@permission_required('sportHub.delete_resuelve')
 def resuelve_eliminar(request, resuelve_id):
     resuelve = get_object_or_404(Resuelve, pk=resuelve_id)
 
@@ -562,11 +592,13 @@ def resuelve_eliminar(request, resuelve_id):
     formulario = ResuelveEliminarForm(instance=resuelve)
     return render(request, 'eliminar_resuelve.html', {'formulario': formulario, 'resuelve': resuelve})
 
+@permission_required('sportHub.view_incidencia')
 def lista_incidencias(request):
     incidencias = Incidencia.objects.order_by('-fecha')
     return render(request, 'lista_incidencias.html', {'incidencias': incidencias})
 
 
+@permission_required('sportHub.delete_incidencia')
 def incidencia_eliminar(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
 
@@ -579,11 +611,13 @@ def incidencia_eliminar(request, incidencia_id):
     formulario = IncidenciaEliminarForm(instance=incidencia)
     return render(request, 'eliminar_incidencia.html', {'formulario': formulario, 'incidencia': incidencia})
 
+@permission_required('sportHub.view_polideportivo')
 def lista_polideportivos(request):
     polideportivos = Polideportivo.objects.select_related('idDireccion')
     return render(request, 'lista_polideportivos.html', {'polideportivos': polideportivos})
 
 
+@permission_required('sportHub.delete_polideportivo')
 def polideportivo_eliminar(request, polideportivo_id):
     polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
 
@@ -597,11 +631,13 @@ def polideportivo_eliminar(request, polideportivo_id):
     return render(request, 'eliminar_polideportivo.html',
                   {'formulario': formulario, 'polideportivo': polideportivo})
 
+@permission_required('sportHub.view_trabajador')
 def lista_trabajadores(request):
     trabajadores = Trabajador.objects.all()
     return render(request, 'lista_trabajadores.html', {'trabajadores': trabajadores})
 
 
+@permission_required('sportHub.delete_trabajador')
 def trabajador_eliminar(request, trabajador_id):
     trabajador = get_object_or_404(Trabajador, pk=trabajador_id)
 
@@ -615,6 +651,7 @@ def trabajador_eliminar(request, trabajador_id):
     return render(request, 'eliminar_trabajador.html',
                   {'formulario': formulario, 'trabajador': trabajador})
 
+@login_required
 def actualizar_usuario(request, usuario_id):
     usuario = get_object_or_404(Usuario, pk=usuario_id)
 
@@ -632,6 +669,7 @@ def actualizar_usuario(request, usuario_id):
     'usuario': usuario
 })
 
+@permission_required('sportHub.change_direccion')
 def actualizar_direccion(request, direccion_id):
     direccion = get_object_or_404(Direccion, pk=direccion_id)
 
@@ -649,6 +687,7 @@ def actualizar_direccion(request, direccion_id):
     'direccion': direccion
 })
     
+@permission_required('sportHub.change_polideportivo')
 def actualizar_polideportivo(request, polideportivo_id):
     polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
 
@@ -665,6 +704,7 @@ def actualizar_polideportivo(request, polideportivo_id):
         'polideportivo': polideportivo
     })
     
+@permission_required('sportHub.change_incidencia')
 def actualizar_incidencia(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
 
@@ -681,6 +721,7 @@ def actualizar_incidencia(request, incidencia_id):
         'incidencia': incidencia
     })
 
+@permission_required('sportHub.change_trabajador')
 def actualizar_trabajador(request, trabajador_id):
     trabajador = get_object_or_404(Trabajador, pk=trabajador_id)
 
@@ -697,22 +738,60 @@ def actualizar_trabajador(request, trabajador_id):
         'trabajador': trabajador
     })
 
+@permission_required('sportHub.change_resuelve')
 def actualizar_resolver(request, resolver_id):
     resolver = get_object_or_404(Resuelve, pk=resolver_id)
 
     if request.method == 'POST':
-        formulario = ResuelveForm(request.POST, instance=resolver)
+        formulario = ResuelveForm(request.POST, instance=resolver, request=request)
         if formulario.is_valid():
             formulario.save()
             return redirect('index')
     else:
-        formulario = ResuelveForm(instance=resolver)
+        formulario = ResuelveForm(instance=resolver, request=request)
 
     return render(request, 'actualizar_resolver.html', {
         'formulario': formulario,
         'resolver': resolver
     })
+    
+def registrar_usuario(request):
+    if request.method == 'POST':
+        formulario = RegistroForm(request.POST)
 
+        if formulario.is_valid():
+            user = formulario.save()
+            datos = formulario.cleaned_data
+            rol = int(datos.get('rol'))
+
+            if rol == Usuario.CLIENTE:
+                Group.objects.get(name='Clientes').user_set.add(user)
+                Cliente.objects.create(
+                    usuario=user,
+                    fecha_nacimiento=datos['fecha_nacimiento'],
+                    deporte_favorito=datos['deporte_favorito'],
+                )
+
+            elif rol == Usuario.TRABAJADOR:
+                Group.objects.get(name='Trabajadores').user_set.add(user)
+                Trabajador.objects.create(
+                    usuario=user,
+                    puesto=datos['puesto'],
+                    codigoDescuento=datos['codigoDescuento'],
+                    fechaContratacion=datos['fechaContratacion'],
+                    descuento=datos['descuento'],
+                    creado_por=user,
+                )
+
+            login(request, user)
+            return redirect('index')
+
+    else:
+        formulario = RegistroForm()
+
+    return render(request, 'registration/signup.html', {
+        'formulario': formulario
+    })
     
 def mi_error_400(request,exception=None):
     return render(request, 'errores/400.html',None,None,400)

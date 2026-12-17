@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.change_polideportivo %}
 <form method="POST" action="{% url 'actualizar_polideportivo' polideportivo.pk %}">     
     {% csrf_token %}
 
@@ -45,4 +46,7 @@
 <button type="submit">Actualizar dirección</button>
 
 </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

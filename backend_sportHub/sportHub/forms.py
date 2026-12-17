@@ -3,113 +3,96 @@ from datetime import date
 from django import forms
 from django.utils import timezone
 
-from .models import Usuario, Direccion, Polideportivo, Incidencia, Trabajador, Resuelve
-
+from .models import Usuario, Direccion, Polideportivo, Incidencia, Trabajador, Resuelve, Descuento
+from django.contrib.auth.forms import UserCreationForm
 
 class UsuarioForm(forms.ModelForm):
+    password = forms.CharField(
+        label="Contraseña",
+        required=False,
+        widget=forms.PasswordInput()
+    )
 
     class Meta:
         model = Usuario
         fields = [
-            'nombreUsuario',
-            'nombre',
-            'apellidos',
-            'correoElectronico',
-            'dni',
-            'contrasenia',
-            'telefono',
-            'fechaAlta',
+            'username', 'first_name', 'last_name', 'email',
+            'dni', 'telefono', 'rol'
         ]
         labels = {
-            'nombreUsuario': 'Nombre de usuario',
-            'nombre': 'Nombre',
-            'apellidos': 'Apellidos',
-            'correoElectronico': 'Correo Electrónico',
+            'username': 'Nombre de usuario',
+            'first_name': 'Nombre',
+            'last_name': 'Apellidos',
+            'email': 'Correo electrónico',
             'dni': 'DNI',
-            'contrasenia': 'Contraseña',
             'telefono': 'Número de teléfono',
-            'fechaAlta': 'Fecha de Alta',
-        }
-        widgets = {
-            'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'rol': 'Rol',
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Al editar, la contraseña no es obligatoria
-        if self.instance.pk:
-            self.fields['contrasenia'].required = False
-            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
-
-    # Conservamos la contraseña anterior
-    def clean_contrasenia(self):
-        contrasenia = self.cleaned_data.get('contrasenia')
-        if not contrasenia and self.instance.pk:
-            return self.instance.contrasenia
-        return contrasenia
+        if self.instance and self.instance.pk:
+            self.fields['password'].required = False
+            self.fields['password'].help_text = "Déjala vacía para no cambiarla"
+        else:
+            self.fields['password'].required = True
 
     def clean(self):
-        super().clean()
+        cleaned_data = super().clean()
+        username = cleaned_data.get('username')
+        email = cleaned_data.get('email')
+        dni = cleaned_data.get('dni')
 
-        nombreUsuario = self.cleaned_data.get('nombreUsuario')
-        correo = self.cleaned_data.get('correoElectronico')
-        dni = self.cleaned_data.get('dni')
+        usuario_nombre = Usuario.objects.filter(username=username).first()
+        if usuario_nombre and usuario_nombre.pk != self.instance.pk:
+            self.add_error('username', 'Ya existe un usuario con ese nombre de usuario')
 
-        # Comprobamos que no exista otro usuario con ese nombre de usuario
-        usuarioNombre = Usuario.objects.filter(nombreUsuario=nombreUsuario).first()
-        if (not (usuarioNombre is None
-                 or (not self.instance is None and usuarioNombre.pk == self.instance.pk))):
-            self.add_error('nombreUsuario', 'Ya existe un usuario con ese nombre de usuario')
+        usuario_correo = Usuario.objects.filter(email=email).first()
+        if usuario_correo and usuario_correo.pk != self.instance.pk:
+            self.add_error('email', 'Ya existe un usuario con ese correo')
 
-        # Comprobamos que no exista otro usuario con ese correo
-        usuarioCorreo = Usuario.objects.filter(correoElectronico=correo).first()
-        if (not (usuarioCorreo is None
-                 or (not self.instance is None and usuarioCorreo.pk == self.instance.pk))):
-            self.add_error('correoElectronico', 'Ya existe un usuario con ese correo')
+        if dni:
+            usuario_dni = Usuario.objects.filter(dni=dni).first()
+            if usuario_dni and usuario_dni.pk != self.instance.pk:
+                self.add_error('dni', 'Ya existe un usuario con ese DNI')
 
-        # Comprobamos que no exista otro usuario con ese DNI
-        usuarioDni = Usuario.objects.filter(dni=dni).first()
-        if (not (usuarioDni is None
-                 or (not self.instance is None and usuarioDni.pk == self.instance.pk))):
-            self.add_error('dni', 'Ya existe un usuario con ese DNI')
+        return cleaned_data
 
-        return self.cleaned_data
+    def save(self, commit=True):
+        usuario = super().save(commit=False)
+        password = self.cleaned_data.get('password')
+        if password:
+            usuario.set_password(password)
+        elif not usuario.pk:
+            raise forms.ValidationError("La contraseña es obligatoria.")
+        if commit:
+            usuario.save()
+            self.save_m2m()
+        return usuario
 
 
 class UsuarioEliminarForm(forms.ModelForm):
-
     class Meta:
         model = Usuario
         fields = [
-            'nombreUsuario',
-            'nombre',
-            'apellidos',
-            'correoElectronico',
-            'dni',
-            'contrasenia',
-            'telefono',
-            'fechaAlta',
+            'username', 'first_name', 'last_name',
+            'email', 'dni', 'telefono', 'rol'
         ]
         labels = {
-            'nombreUsuario': 'Nombre de usuario',
-            'nombre': 'Nombre',
-            'apellidos': 'Apellidos',
-            'correoElectronico': 'Correo Electrónico',
+            'username': 'Nombre de usuario',
+            'first_name': 'Nombre',
+            'last_name': 'Apellidos',
+            'email': 'Correo electrónico',
             'dni': 'DNI',
-            'contrasenia': 'Contraseña',
             'telefono': 'Número de teléfono',
-            'fechaAlta': 'Fecha de Alta',
-        }
-        widgets = {
-            'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'rol': 'Rol',
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for campo in self.fields.values():
             campo.disabled = True
+
 
 class DireccionForm(forms.ModelForm):
 
@@ -316,141 +299,186 @@ class IncidenciaEliminarForm(forms.ModelForm):
             campo.disabled = True
 
 class TrabajadorForm(forms.ModelForm):
+    # Estos campos pertenecen al Usuario relacionado, no directamente a Trabajador.
+    username = forms.CharField(label="Nombre de usuario")
+    first_name = forms.CharField(label="Nombre")
+    last_name = forms.CharField(label="Apellidos")
+    email = forms.EmailField(label="Correo electrónico")
+    dni = forms.CharField(label="DNI", required=False)
+    telefono = forms.IntegerField(label="Número de teléfono", required=False)
+    password = forms.CharField(
+        label="Contraseña",
+        required=False,
+        widget=forms.PasswordInput()
+    )
 
     class Meta:
         model = Trabajador
         fields = [
-            # campos de usuario
-            'nombreUsuario',
-            'nombre',
-            'apellidos',
-            'correoElectronico',
-            'dni',
-            'contrasenia',
-            'telefono',
-            'fechaAlta',
-            # campos de trabajador
             'codigoDescuento',
             'puesto',
             'fechaContratacion',
             'descuento',
         ]
         labels = {
-            'nombreUsuario': 'Nombre de usuario',
-            'nombre': 'Nombre',
-            'apellidos': 'Apellidos',
-            'correoElectronico': 'Correo Electrónico',
-            'dni': 'DNI',
-            'contrasenia': 'Contraseña',
-            'telefono': 'Número de teléfono',
-            'fechaAlta': 'Fecha de Alta',
             'codigoDescuento': 'Código de descuento',
             'puesto': 'Puesto',
             'fechaContratacion': 'Fecha de contratación',
             'descuento': 'Descuento',
         }
         widgets = {
-            'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'fechaContratacion': forms.DateInput(
+                attrs={'type': 'date'}, format='%Y-%m-%d'
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        # Al editar, la contraseña no es obligatoria
-        if self.instance.pk:
-            self.fields['contrasenia'].required = False
-            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
-
-    # Conservamos la contraseña anterior
-    def clean_contrasenia(self):
-        contrasenia = self.cleaned_data.get('contrasenia')
-        if not contrasenia and self.instance.pk:
-            return self.instance.contrasenia
-        return contrasenia
+        if self.instance and self.instance.pk and self.instance.usuario_id:
+            usuario = self.instance.usuario
+            self.fields['username'].initial = usuario.username
+            self.fields['first_name'].initial = usuario.first_name
+            self.fields['last_name'].initial = usuario.last_name
+            self.fields['email'].initial = usuario.email
+            self.fields['dni'].initial = usuario.dni
+            self.fields['telefono'].initial = usuario.telefono
+            self.fields['password'].required = False
+            self.fields['password'].help_text = "Déjala vacía para no cambiarla"
+        else:
+            self.fields['password'].required = True
 
     def clean(self):
-        super().clean()
+        cleaned_data = super().clean()
+        codigo = cleaned_data.get('codigoDescuento')
+        puesto = cleaned_data.get('puesto')
+        fecha = cleaned_data.get('fechaContratacion')
+        descuento = cleaned_data.get('descuento')
+        username = cleaned_data.get('username')
+        email = cleaned_data.get('email')
+        dni = cleaned_data.get('dni')
 
-        codigo = self.cleaned_data.get('codigoDescuento')
-        puesto = self.cleaned_data.get('puesto')
-        fecha = self.cleaned_data.get('fechaContratacion')
-        fechaAlta = self.cleaned_data.get('fechaAlta')
-        descuento = self.cleaned_data.get('descuento')
-
-        # El código no puede estar repetido en otro trabajador
         if codigo:
-            trabajadorCodigo = Trabajador.objects.filter(codigoDescuento=codigo).first()
-            if trabajadorCodigo is not None and trabajadorCodigo.pk != self.instance.pk:
+            repetido = Trabajador.objects.filter(
+                codigoDescuento=codigo
+            ).exclude(pk=self.instance.pk).exists()
+            if repetido:
                 self.add_error('codigoDescuento', 'Ya existe un trabajador con ese código de descuento')
 
-        # El código debe tener al menos 4 caracteres y sin espacios
         if codigo and (len(codigo) < 4 or ' ' in codigo):
             self.add_error('codigoDescuento', 'El código debe tener al menos 4 caracteres y no contener espacios')
 
-        # El puesto no puede contener números
         if puesto and any(c.isdigit() for c in puesto):
             self.add_error('puesto', 'El puesto no puede contener números')
 
-        # La fecha de contratación no puede ser futura
         if fecha and fecha > date.today():
             self.add_error('fechaContratacion', 'La fecha de contratación no puede ser futura')
 
-        # No puede contratarse antes de darse de alta como usuario
-        if fecha and fechaAlta and fecha < fechaAlta:
-            self.add_error('fechaContratacion', 'No puede ser anterior a la fecha de alta del usuario')
+        if fecha and self.instance.pk and self.instance.usuario_id:
+            fecha_alta = self.instance.usuario.date_joined.date()
+            if fecha < fecha_alta:
+                self.add_error('fechaContratacion', 'No puede ser anterior a la fecha de alta del usuario')
 
-        # El descuento asignado debe estar activo
         if descuento and not descuento.activo:
             self.add_error('descuento', 'El descuento seleccionado no está activo')
 
-        return self.cleaned_data
+        if username:
+            usuarios = Usuario.objects.filter(username=username)
+            if self.instance.pk and self.instance.usuario_id:
+                usuarios = usuarios.exclude(pk=self.instance.usuario_id)
+            if usuarios.exists():
+                self.add_error('username', 'Ya existe un usuario con ese nombre de usuario')
+
+        if email:
+            usuarios = Usuario.objects.filter(email=email)
+            if self.instance.pk and self.instance.usuario_id:
+                usuarios = usuarios.exclude(pk=self.instance.usuario_id)
+            if usuarios.exists():
+                self.add_error('email', 'Ya existe un usuario con ese correo')
+
+        if dni:
+            usuarios = Usuario.objects.filter(dni=dni)
+            if self.instance.pk and self.instance.usuario_id:
+                usuarios = usuarios.exclude(pk=self.instance.usuario_id)
+            if usuarios.exists():
+                self.add_error('dni', 'Ya existe un usuario con ese DNI')
+
+        return cleaned_data
+
+    def save(self, commit=True):
+        trabajador = super().save(commit=False)
+
+        if trabajador.usuario_id:
+            usuario = trabajador.usuario
+        else:
+            usuario = Usuario()
+
+        usuario.username = self.cleaned_data['username']
+        usuario.first_name = self.cleaned_data['first_name']
+        usuario.last_name = self.cleaned_data['last_name']
+        usuario.email = self.cleaned_data['email']
+        usuario.dni = self.cleaned_data.get('dni') or None
+        usuario.telefono = self.cleaned_data.get('telefono')
+        password = self.cleaned_data.get('password')
+
+        if password:
+            usuario.set_password(password)
+        elif not usuario.pk:
+            raise forms.ValidationError("La contraseña es obligatoria.")
+
+        usuario.rol = Usuario.TRABAJADOR
+
+        if commit:
+            usuario.save()
+            trabajador.usuario = usuario
+            trabajador.save()
+            self.save_m2m()
+        else:
+            trabajador.usuario = usuario
+
+        return trabajador
 
 
 class TrabajadorEliminarForm(forms.ModelForm):
+    username = forms.CharField(label="Nombre de usuario", disabled=True, required=False)
+    first_name = forms.CharField(label="Nombre", disabled=True, required=False)
+    last_name = forms.CharField(label="Apellidos", disabled=True, required=False)
+    email = forms.EmailField(label="Correo electrónico", disabled=True, required=False)
+    dni = forms.CharField(label="DNI", disabled=True, required=False)
+    telefono = forms.IntegerField(label="Número de teléfono", disabled=True, required=False)
 
     class Meta:
         model = Trabajador
         fields = [
-            # campos de usuario
-            'nombreUsuario',
-            'nombre',
-            'apellidos',
-            'correoElectronico',
-            'dni',
-            'contrasenia',
-            'telefono',
-            'fechaAlta',
-            # campos de trabajador
             'codigoDescuento',
             'puesto',
             'fechaContratacion',
             'descuento',
         ]
         labels = {
-            'nombreUsuario': 'Nombre de usuario',
-            'nombre': 'Nombre',
-            'apellidos': 'Apellidos',
-            'correoElectronico': 'Correo Electrónico',
-            'dni': 'DNI',
-            'contrasenia': 'Contraseña',
-            'telefono': 'Número de teléfono',
-            'fechaAlta': 'Fecha de Alta',
             'codigoDescuento': 'Código de descuento',
             'puesto': 'Puesto',
             'fechaContratacion': 'Fecha de contratación',
             'descuento': 'Descuento aplicado',
         }
         widgets = {
-            'contrasenia': forms.PasswordInput(),
-            'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-            'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
+            'fechaContratacion': forms.DateInput(
+                attrs={'type': 'date'}, format='%Y-%m-%d'
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if self.instance and self.instance.pk and self.instance.usuario_id:
+            usuario = self.instance.usuario
+            self.fields['username'].initial = usuario.username
+            self.fields['first_name'].initial = usuario.first_name
+            self.fields['last_name'].initial = usuario.last_name
+            self.fields['email'].initial = usuario.email
+            self.fields['dni'].initial = usuario.dni
+            self.fields['telefono'].initial = usuario.telefono
         for campo in self.fields.values():
             campo.disabled = True
+
 
 class ResuelveForm(forms.ModelForm):
 
@@ -473,6 +501,19 @@ class ResuelveForm(forms.ModelForm):
                 attrs={'type': 'datetime-local'}, format='%Y-%m-%dT%H:%M'),
             'observaciones': forms.Textarea(attrs={'rows': 3}),
         }
+
+    def __init__(self, *args, **kwargs):
+        self.request = kwargs.pop('request')
+        super().__init__(*args, **kwargs)
+        usuario = self.request.user
+        if usuario.rol == Usuario.TRABAJADOR:
+            trabajador = usuario.trabajador
+            self.initial['idUsuario'] = trabajador.pk
+            self.fields['idUsuario'].widget = forms.HiddenInput()
+            self.fields['idUsuario'].disabled = True
+            resueltas = Resuelve.objects.filter(idUsuario=trabajador).exclude(
+                pk=self.instance.pk).values('idIncidencia')
+            self.fields['idIncidencia'].queryset = Incidencia.objects.exclude(pk__in=resueltas)
 
     def clean(self):
         super().clean()
@@ -798,3 +839,53 @@ class BusquedaAvanzadaTrabajadorForm(forms.Form):
             self.add_error('fecha_contratacion_desde', 'La fecha no puede ser posterior a hoy.')
 
         return self.cleaned_data
+    
+class RegistroForm(UserCreationForm):
+    roles = ((Usuario.CLIENTE, 'Cliente'), (Usuario.TRABAJADOR, 'Trabajador'))
+    rol = forms.ChoiceField(choices=roles)
+    # Solo clientes
+    fecha_nacimiento = forms.DateField(required=False, label='Fecha de nacimiento (clientes)',
+                                       widget=forms.DateInput(attrs={'type': 'date'}))
+    deporte_favorito = forms.CharField(required=False, max_length=30, label='Deporte favorito (clientes)')
+    # Solo trabajadores
+    puesto = forms.CharField(required=False, max_length=50, label='Puesto (trabajadores)')
+    codigoDescuento = forms.CharField(required=False, max_length=20, label='Código de descuento (trabajadores)')
+    fechaContratacion = forms.DateField(required=False, label='Fecha de contratación (trabajadores)',
+                                        widget=forms.DateInput(attrs={'type': 'date'}))
+    descuento = forms.ModelChoiceField(queryset=Descuento.objects.filter(activo=True),
+                                       required=False, label='Descuento (trabajadores)')
+
+    class Meta:
+        model = Usuario
+        fields = ('username', 'email', 'password1', 'password2', 'rol')
+
+    def clean(self):
+        super().clean()
+        datos = self.cleaned_data
+        rol = int(datos.get('rol') or 0)
+
+        if rol == Usuario.CLIENTE:
+            nacimiento = datos.get('fecha_nacimiento')
+            if not nacimiento:
+                self.add_error('fecha_nacimiento', 'Obligatorio para clientes')
+            elif (date.today() - nacimiento).days < 16 * 365.25:
+                self.add_error('fecha_nacimiento', 'Debes tener al menos 16 años')
+
+        if rol == Usuario.TRABAJADOR:
+            for campo in ('puesto', 'codigoDescuento', 'fechaContratacion', 'descuento'):
+                if not datos.get(campo):
+                    self.add_error(campo, 'Obligatorio para trabajadores')
+            codigo = datos.get('codigoDescuento')
+            if codigo and Trabajador.objects.filter(codigoDescuento=codigo).exists():
+                self.add_error('codigoDescuento', 'Ese código ya existe')
+            fecha = datos.get('fechaContratacion')
+            if fecha and fecha > date.today():
+                self.add_error('fechaContratacion', 'No puede ser futura')
+        return datos
+
+    def save(self, commit=True):
+        usuario = super().save(commit=False)
+        usuario.rol = int(self.cleaned_data['rol'])
+        if commit:
+            usuario.save()
+        return usuario

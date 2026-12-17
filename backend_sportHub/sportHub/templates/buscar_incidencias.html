@@ -5,10 +5,14 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_incidencia %}
     <form action="{% url 'buscar_incidencias' %}" method="get">
 
         {{ formulario.as_p }}
 
         <button type="submit" class="btn btn-primary">Buscar</button>
     </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

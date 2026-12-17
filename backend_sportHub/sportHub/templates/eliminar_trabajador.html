@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.delete_trabajador %}
     <p class="aviso">
         ¿Seguro que quieres eliminar este trabajador? Como un trabajador es también un
         usuario, se eliminará además su cuenta de usuario y los registros de las
@@ -19,4 +20,7 @@
         <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
         <a href="{% url 'lista_trabajadores' %}">Cancelar</a>
     </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

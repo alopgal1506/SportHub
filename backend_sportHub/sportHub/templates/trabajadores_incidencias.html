@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_trabajador %}
     {% if trabajadores %}
         {% for trabajador in trabajadores %}
             {% include "item/trabajadores_incidencias_item.html" %}
@@ -13,4 +14,7 @@
         <p>No hay trabajadores registrados.</p>
     {% endif %}
     <a href="{% url 'index' %}">Volver al inicio</a>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

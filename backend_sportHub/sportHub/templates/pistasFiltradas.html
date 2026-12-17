@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_pista %}
     {% if pistas %}
         <table border="1" cellpadding="6">
             <thead>
@@ -27,4 +28,7 @@
         <p>No hay pistas que coincidan con ese tipo y estado.</p>
     {% endif %}
     <a href="{% url 'index' %}">Volver al inicio</a>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

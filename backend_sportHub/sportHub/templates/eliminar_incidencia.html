@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.delete_incidencia %}
     <p class="aviso">
         ¿Seguro que quieres eliminar esta incidencia? También se eliminarán los registros
         de quién la resolvió y sus vínculos con usuarios y pistas (los usuarios, trabajadores
@@ -19,4 +20,7 @@
         <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
         <a href="{% url 'lista_incidencias' %}">Cancelar</a>
     </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

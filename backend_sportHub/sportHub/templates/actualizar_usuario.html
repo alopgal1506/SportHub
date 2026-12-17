@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated %}
 <form method="POST" action="{% url 'actualizar_usuario' usuario.pk %}">     
     {% csrf_token %}
 
@@ -55,4 +56,5 @@
 <button type="submit">Actualizar Usuario</button>
 
 </form>
+{% endif %}
 {% endblock %}

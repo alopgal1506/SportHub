@@ -5,12 +5,21 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_usuario %}
     {% for usuario in usuarios %}
         <div class="fila-usuario">
             <span>{{ usuario }}</span>
+            {% if perms.sportHub.change_usuario %}
+            <a href="{% url 'actualizar_usuario' usuario.idUsuario %}">Editar</a>
+            {% endif %}
+            {% if perms.sportHub.delete_usuario %}
             <a href="{% url 'usuario_eliminar' usuario.idUsuario %}" class="btn btn-danger">Eliminar</a>
+            {% endif %}
         </div>
     {% empty %}
         <p>No hay usuarios.</p>
     {% endfor %}
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

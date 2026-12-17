@@ -20,8 +20,10 @@ from django.urls import path, include
 urlpatterns = [
     path('admin/', admin.site.urls),
     path("__debug__/", include("debug_toolbar.urls")),
+    path('accounts/', include('django.contrib.auth.urls')),
     path('', include('sportHub.urls')),
 ]
+
 handler400 = 'sportHub.views.mi_error_400'
 handler403 = 'sportHub.views.mi_error_403'
 handler404 = 'sportHub.views.mi_error_404'

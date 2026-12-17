@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_trabajador %}
     <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
 
     {% for trabajador in trabajadores %}
@@ -20,4 +21,7 @@
     {% endfor %}
 
     <a href="{% url 'buscar_trabajadores' %}">Nueva búsqueda</a>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

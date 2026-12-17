@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.change_trabajador %}
 <form method="POST" action="{% url 'actualizar_trabajador' trabajador.pk %}">     
     {% csrf_token %}
 <p>
@@ -80,4 +81,7 @@
 <button type="submit">Actualizar trabajador</button>
 
 </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

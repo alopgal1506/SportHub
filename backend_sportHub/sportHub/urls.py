@@ -44,6 +44,7 @@ urlpatterns = [
    path('buscar_resoluciones/', views.buscar_resoluciones, name='buscar_resoluciones'),
    path('buscar_polideportivos/', views.buscar_polideportivos, name='buscar_polideportivos'),
    path('buscar_trabajadores/', views.buscar_trabajadores, name='buscar_trabajadores'),
+   path('registrar', views.registrar_usuario, name='registrar_usuario'),
    path('probar-400/', views.probar_400, name='probar_400'),
    path('probar-403/', views.probar_403, name='probar_403'),
    path('probar-404/', views.probar_404, name='probar_404'),

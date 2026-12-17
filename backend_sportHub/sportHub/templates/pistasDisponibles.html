@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_pista %}
     {% if pistas.count > 0 %}
         <table border="1" cellpadding="6" cellspacing="0">
             <thead>
@@ -28,4 +29,7 @@
         <p>No hay pistas con ese estado en este polideportivo.</p>
     {% endif %}
     <a href="{% url 'index' %}">Volver al inicio</a>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

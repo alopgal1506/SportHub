@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Registro</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% if not request.user.is_authenticated %}
+        <form action="{% url 'registrar_usuario' %}" method="post">
+            {% csrf_token %}
+            {{ formulario.as_p }}
+            <button type="submit" class="btn btn-primary">Enviar</button>
+        </form>
+    {% else %}
+        <p>Ya has iniciado sesión.</p>
+    {% endif %}
+{% endblock %}

@@ -4,7 +4,7 @@
      <h1>Crear direccion</h1>
 {% endblock %}
 {% block contenido %}
-
+{% if request.user.is_authenticated and perms.sportHub.add_direccion %}
     <form method="post">
         {% csrf_token %}
 
@@ -12,4 +12,7 @@
 
         <button type="submit">Guardar</button>
     </form>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

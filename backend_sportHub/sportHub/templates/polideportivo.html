@@ -5,6 +5,7 @@
 {% endblock %}
 
 {% block contenido %}
+{% if request.user.is_authenticated and perms.sportHub.view_polideportivo %}
      {% if polideportivo %}
         {% for p in polideportivo %}
             {% include "item/polideportivo_item.html" %}
@@ -13,4 +14,7 @@
         <p>No se ha encontrado ningún polideportivo para ese administrador y ciudad.</p>
     {% endif %}
     <a href="{% url 'index' %}">Volver al inicio</a>
+{% else %}
+    <p>No tienes permiso para ver esta página.</p>
+{% endif %}
 {% endblock %}

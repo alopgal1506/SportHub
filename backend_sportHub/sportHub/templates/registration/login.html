@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block cabecera %}
+    <h1>Iniciar sesión</h1>
+{% endblock %}
+
+{% block contenido %}
+    {% if not request.user.is_authenticated %}
+        <form action="{% url 'login' %}" method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit" class="btn btn-primary">Enviar</button>
+        </form>
+        <a href="{% url 'password_reset' %}">¿Has olvidado tu contraseña?</a>
+    {% else %}
+        <p>Ya has iniciado sesión.</p>
+    {% endif %}
+{% endblock %}
