@@ -1,22 +1,9 @@
 {% extends "base.html" %}
 
 {% block cabecera %}
-    <h1>SportHub</h1>
+    <h1>Esto es la cabecera</h1>
 {% endblock %}
 
 {% block contenido %}
-    {% if request.user.is_authenticated %}
-        <p>Hola, <strong>{{ request.user.first_name }}</strong>. Has entrado como <strong>{{ request.user.get_rol_display }}</strong>.</p>
-
-        {% if request.user.es_cliente %}
-            <p>Como cliente puedes consultar pistas y polideportivos, reportar incidencias y ver tus notificaciones.</p>
-        {% elif request.user.es_trabajador %}
-            <p>Como trabajador puedes consultar las incidencias, resolverlas y ver tus resoluciones.</p>
-        {% elif request.user.es_administrador %}
-            <p>Como administrador puedes gestionar polideportivos, direcciones, usuarios, trabajadores e incidencias.</p>
-        {% endif %}
-    {% else %}
-        <p>Bienvenido a SportHub. <a href="{% url 'login' %}">Inicia sesión</a> o
-            <a href="{% url 'registro' %}">regístrate</a> como cliente o trabajador para empezar.</p>
-    {% endif %}
+    <p>Esto es el contenido.</p>
 {% endblock %}

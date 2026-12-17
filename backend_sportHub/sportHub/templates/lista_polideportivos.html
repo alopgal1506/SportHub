@@ -5,20 +5,13 @@
 {% endblock %}
 
 {% block contenido %}
-{% if request.user.is_authenticated and perms.sportHub.view_polideportivo %}
     {% for polideportivo in polideportivos %}
         <div class="fila-usuario">
             <span>{{ polideportivo.nombre }} - {{ polideportivo.idDireccion.ciudad }}
                   ({{ polideportivo.hora_apertura|time:"H:i" }}-{{ polideportivo.hora_cierre|time:"H:i" }})</span>
-            {% if perms.sportHub.change_polideportivo %}<a href="{% url 'actualizar_polideportivo' polideportivo.idPolideportivo %}">Editar</a>{% endif %}
-            {% if perms.sportHub.delete_polideportivo %}<a href="{% url 'polideportivo_eliminar' polideportivo.idPolideportivo %}" class="btn btn-danger">Eliminar</a>{% endif %}
+            <a href="{% url 'polideportivo_eliminar' polideportivo.idPolideportivo %}" class="btn btn-danger">Eliminar</a>
         </div>
     {% empty %}
         <p>No hay polideportivos.</p>
     {% endfor %}
-{% elif not request.user.is_authenticated %}
-    {% include "aviso_login.html" %}
-{% else %}
-    {% include "sin_permiso.html" %}
-{% endif %}
 {% endblock %}

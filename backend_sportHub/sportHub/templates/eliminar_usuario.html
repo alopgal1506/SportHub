@@ -5,7 +5,6 @@
 {% endblock %}
 
 {% block contenido %}
-{% if request.user.is_authenticated and perms.sportHub.delete_usuario %}
     <p class="aviso">
         ¿Seguro que quieres eliminar este usuario? Se eliminará también su perfil de
         administrador/trabajador y, en cascada, lo que dependa de él.
@@ -19,9 +18,4 @@
         <button type="submit" onclick="return eliminar();" class="btn btn-danger">Eliminar</button>
         <a href="{% url 'lista_usuarios' %}">Cancelar</a>
     </form>
-{% elif not request.user.is_authenticated %}
-    {% include "aviso_login.html" %}
-{% else %}
-    {% include "sin_permiso.html" %}
-{% endif %}
 {% endblock %}

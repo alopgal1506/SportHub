@@ -5,19 +5,12 @@
 {% endblock %}
 
 {% block contenido %}
-{% if request.user.is_authenticated and perms.sportHub.view_direccion %}
     {% for direccion in direcciones %}
         <div class="fila-usuario">
             <span>{{ direccion }}</span>
-            {% if perms.sportHub.change_direccion %}<a href="{% url 'actualizar_direccion' direccion.idDireccion %}">Editar</a>{% endif %}
-            {% if perms.sportHub.delete_direccion %}<a href="{% url 'direccion_eliminar' direccion.idDireccion %}" class="btn btn-danger">Eliminar</a>{% endif %}
+            <a href="{% url 'direccion_eliminar' direccion.idDireccion %}" class="btn btn-danger">Eliminar</a>
         </div>
     {% empty %}
         <p>No hay direcciones.</p>
     {% endfor %}
-{% elif not request.user.is_authenticated %}
-    {% include "aviso_login.html" %}
-{% else %}
-    {% include "sin_permiso.html" %}
-{% endif %}
 {% endblock %}

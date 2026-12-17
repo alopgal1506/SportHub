@@ -16,10 +16,10 @@
 
     <h3>Administrador</h3>
     <p>
-        {{ p.idUsuario.first_name }} {{ p.idUsuario.last_name }}<br>
+        {{ p.idUsuario.nombre }} {{ p.idUsuario.apellidos }}<br>
         <strong>Cargo:</strong> {{ p.idUsuario.cargo }}<br>
         <strong>Nivel de acceso:</strong> {{ p.idUsuario.get_nivelAcceso_display }}<br>
-        <strong>Correo:</strong> {{ p.idUsuario.email }}
+        <strong>Correo:</strong> {{ p.idUsuario.correoElectronico }}
     </p>
 </section>
 {% if not forloop.last %}<hr>{% endif %}

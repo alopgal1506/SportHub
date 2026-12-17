@@ -1,24 +1,16 @@
 from datetime import date, time
-from django.contrib.auth.models import AbstractUser
 from django.db import models
 from django.utils import timezone
 
 
-class Usuario(AbstractUser):
-    
-    ADMINISTRADOR = 1
-    CLIENTE = 2
-    TRABAJADOR = 3
-    ROLES = (
-        (ADMINISTRADOR, 'administrador'),
-        (CLIENTE, 'cliente'),
-        (TRABAJADOR, 'trabajador'),
-    )
-
+class Usuario(models.Model):
     idUsuario = models.AutoField(primary_key=True)
-    rol = models.PositiveSmallIntegerField(choices=ROLES, default=ADMINISTRADOR)
-    email = models.EmailField(max_length=200, unique=True)
-    dni = models.CharField(max_length=9, unique=True, null=True)
+    nombreUsuario = models.CharField(max_length=20, unique=True)
+    nombre = models.CharField(max_length=20)
+    apellidos = models.CharField(max_length=50)
+    correoElectronico = models.EmailField(max_length=200, unique=True)
+    dni = models.CharField(max_length=9, unique=True)
+    contrasenia = models.CharField(max_length=128, help_text="Contraseña cifrada")
     telefono = models.IntegerField(null=True, blank=True)
     fechaAlta = models.DateField(default=date.today)
 
@@ -31,26 +23,8 @@ class Usuario(AbstractUser):
         'Incidencia', related_name='reportada_por', blank=True
     )
 
-    @property
-    def es_administrador(self):
-        return self.rol == self.ADMINISTRADOR
-
-    @property
-    def es_cliente(self):
-        return self.rol == self.CLIENTE
-
-    @property
-    def es_trabajador(self):
-        return self.rol == self.TRABAJADOR
-
-    def get_trabajador(self):
-        return Trabajador.objects.filter(pk=self.pk).first()
-
-    def get_administrador(self):
-        return Administrador.objects.filter(pk=self.pk).first()
-
     def __str__(self):
-        return f"{self.username} ({self.first_name} {self.last_name}) - DNI: {self.dni}"
+        return f"{self.nombreUsuario} ({self.nombre} {self.apellidos}) - DNI: {self.dni}"
 
 
 class Administrador(Usuario):
@@ -58,28 +32,8 @@ class Administrador(Usuario):
     nivelAcceso = models.IntegerField(default=1, choices=[(1, "Básico"), (2, "Medio"), (3, "Total")])
     fechaNombramiento = models.DateField(default=date.today)
 
-    def save(self, *args, **kwargs):
-        self.rol = Usuario.ADMINISTRADOR
-        super().save(*args, **kwargs)
-
     def __str__(self):
         return f"{super().__str__()} - Cargo: {self.cargo}"
-
-
-class Cliente(Usuario):
-    TIPOS_ABONO = [
-        ("BAS", "Básico"),
-        ("PRE", "Premium"),
-    ]
-    fechaNacimiento = models.DateField()
-    tipoAbono = models.CharField(max_length=3, choices=TIPOS_ABONO, default="BAS")
-
-    def save(self, *args, **kwargs):
-        self.rol = Usuario.CLIENTE
-        super().save(*args, **kwargs)
-
-    def __str__(self):
-        return f"{super().__str__()} - Abono: {self.get_tipoAbono_display()}"
 
 
 class Descuento(models.Model):
@@ -105,10 +59,6 @@ class Trabajador(Usuario):
         'Incidencia', through='Resuelve', related_name='resolutores', blank=True
     )
 
-    def save(self, *args, **kwargs):
-        self.rol = Usuario.TRABAJADOR
-        super().save(*args, **kwargs)
-
     def __str__(self):
         return f"{super().__str__()} - Puesto: {self.puesto}"
 
@@ -119,10 +69,6 @@ class Direccion(models.Model):
     ciudad = models.CharField(max_length=50)
     provincia = models.CharField(max_length=50, blank=True)
     calleNumero = models.TextField()
-    # Usuario que ha creado la dirección (se guarda desde la sesión)
-    creado_por = models.ForeignKey(
-        Usuario, on_delete=models.SET_NULL, null=True, blank=True, related_name='direcciones_creadas'
-    )
 
     def __str__(self):
         return f"{self.calleNumero}, {self.codigoPostal} {self.ciudad}"
@@ -220,5 +166,5 @@ class Resuelve(models.Model):
     observaciones = models.TextField(blank=True)
 
     def __str__(self):
-        return f"{self.idUsuario.username} resolvió la incidencia {self.idIncidencia_id}"
+        return f"{self.idUsuario.nombreUsuario} resolvió la incidencia {self.idIncidencia_id}"
    

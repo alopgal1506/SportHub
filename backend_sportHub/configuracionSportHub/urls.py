@@ -21,8 +21,6 @@ urlpatterns = [
     path('admin/', admin.site.urls),
     path("__debug__/", include("debug_toolbar.urls")),
     path('', include('sportHub.urls')),
-    # Resto de urls de autenticación de Django (password_reset, password_change...)
-    path('accounts/', include('django.contrib.auth.urls')),
 ]
 handler400 = 'sportHub.views.mi_error_400'
 handler403 = 'sportHub.views.mi_error_403'

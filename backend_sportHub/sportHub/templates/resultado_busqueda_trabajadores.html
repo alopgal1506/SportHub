@@ -5,12 +5,11 @@
 {% endblock %}
 
 {% block contenido %}
-{% if request.user.is_authenticated and perms.sportHub.view_trabajador %}
     <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
 
     {% for trabajador in trabajadores %}
         <div class="fila-usuario">
-            <span>{{ trabajador.username }} - {{ trabajador.first_name }} {{ trabajador.last_name }}
+            <span>{{ trabajador.nombreUsuario }} - {{ trabajador.nombre }} {{ trabajador.apellidos }}
                   - {{ trabajador.puesto }}<br>
                   Contratado: {{ trabajador.fechaContratacion|date:"d/m/Y" }} -
                   Descuento {{ trabajador.descuento.codigo }}
@@ -21,9 +20,4 @@
     {% endfor %}
 
     <a href="{% url 'buscar_trabajadores' %}">Nueva búsqueda</a>
-{% elif not request.user.is_authenticated %}
-    {% include "aviso_login.html" %}
-{% else %}
-    {% include "sin_permiso.html" %}
-{% endif %}
 {% endblock %}

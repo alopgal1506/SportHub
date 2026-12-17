@@ -5,7 +5,6 @@
 {% endblock %}
 
 {% block contenido %}
-{% if request.user.is_authenticated and perms.sportHub.view_polideportivo %}
     <p class="aviso">{{ mensaje_busqueda|linebreaksbr }}</p>
 
     {% for polideportivo in polideportivos %}
@@ -18,9 +17,4 @@
     {% endfor %}
 
     <a href="{% url 'buscar_polideportivos' %}">Nueva búsqueda</a>
-{% elif not request.user.is_authenticated %}
-    {% include "aviso_login.html" %}
-{% else %}
-    {% include "sin_permiso.html" %}
-{% endif %}
 {% endblock %}

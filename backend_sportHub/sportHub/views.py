@@ -1,90 +1,33 @@
+
 from django.shortcuts import render, redirect, get_object_or_404
-from django.contrib import messages
-from django.contrib.auth import login, logout
-from django.contrib.auth.decorators import login_required, permission_required
-from django.contrib.auth.views import LoginView
+from django.shortcuts import redirect, render
+from django.db.models import Avg, Max, Min, Count
+from django.views.defaults import page_not_found
 from django.core.exceptions import PermissionDenied, SuspiciousOperation
-from django.db.models import Avg, Max, Min, Count, Q, Prefetch
 from django.http import Http404
-from django.utils import timezone
-from django.views.decorators.http import require_POST
-
-from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador, Usuario, Administrador, Cliente, Direccion, Incidencia
-from .forms import (RegistroForm, UsuarioForm, DireccionForm, PolideportivoForm, PolideportivoCrearForm,
-                    IncidenciaForm, TrabajadorForm, ResuelveForm)
-from .forms import (IncidenciaEliminarForm, PolideportivoEliminarForm, ResuelveEliminarForm,
-                    DireccionEliminarForm, TrabajadorEliminarForm, UsuarioEliminarForm)
-from .forms import (BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm, BusquedaAvanzadaPolideportivoForm,
-                    BusquedaAvanzadaResuelveForm, BusquedaAvanzadaTrabajadorForm, BusquedaAvanzadaUsuarioForm)
 
 
-# ---------------------------------------------------------------------------
-# SESIÓN, REGISTRO, LOGIN Y LOGOUT
-# ---------------------------------------------------------------------------
-# Variables que guardamos en la sesión al entrar y que se muestran SIEMPRE en la
-# cabecera (base.html). Se eliminan todas al hacer logout.
-VARIABLES_SESION = ['nombre_usuario', 'rol_usuario', 'email_usuario', 'fecha_login', 'paginas_visitadas']
+from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
 
+from .models import Pista, Polideportivo, Notificacion, Trabajador,Usuario, Administrador, Direccion, Incidencia, Resuelve
 
-def guardar_variables_sesion(request, usuario):
-    request.session['nombre_usuario'] = f"{usuario.first_name} {usuario.last_name}".strip() or usuario.username
-    request.session['rol_usuario'] = usuario.get_rol_display()
-    request.session['email_usuario'] = usuario.email
-    request.session['fecha_login'] = timezone.now().strftime('%d/%m/%Y %H:%M')
-    request.session['paginas_visitadas'] = 0
+from django.db.models import Q
+from django.db.models import Prefetch
+from .forms import UsuarioForm, DireccionForm, PolideportivoForm, IncidenciaForm, TrabajadorForm, ResuelveForm
+from django.contrib import messages
 
+from .forms import IncidenciaEliminarForm, PolideportivoEliminarForm, ResuelveEliminarForm,DireccionEliminarForm, TrabajadorEliminarForm, UsuarioEliminarForm
 
-class LoginPersonalizado(LoginView):
-    """Login de Django (registration/login.html) + variables de sesión."""
+from .models import Pista, Polideportivo, Notificacion, Resuelve, Trabajador,Usuario, Administrador, Direccion, Incidencia
+from django.db.models import Q
+from django.db.models import Prefetch
+from .forms import BusquedaAvanzadaDireccionForm, BusquedaAvanzadaIncidenciaForm, BusquedaAvanzadaPolideportivoForm, BusquedaAvanzadaResuelveForm, BusquedaAvanzadaTrabajadorForm, BusquedaAvanzadaUsuarioForm
 
-    def form_valid(self, form):
-        respuesta = super().form_valid(form)
-        guardar_variables_sesion(self.request, self.request.user)
-        messages.success(self.request, f"Bienvenido, {self.request.user.username}")
-        return respuesta
-
-
-@require_POST
-@login_required
-def logout_personalizado(request):
-    # Eliminamos explícitamente las variables de la sesión y cerramos la sesión
-    for variable in VARIABLES_SESION:
-        request.session.pop(variable, None)
-    logout(request)
-    return redirect('index')
-
-
-def registro(request):
-    # Un usuario ya logueado no necesita registrarse
-    if request.user.is_authenticated:
-        return redirect('index')
-
-    if request.method == 'POST':
-        formulario = RegistroForm(request.POST)
-        if formulario.is_valid():
-            usuario = formulario.save()          # crea Cliente o Trabajador según el rol
-            login(request, usuario)              # entra directamente tras registrarse
-            guardar_variables_sesion(request, usuario)
-            messages.success(request, "Registro completado correctamente")
-            return redirect('index')
-    else:
-        formulario = RegistroForm()
-
-    return render(request, 'registration/signup.html', {'formulario': formulario})
-
-
-# ---------------------------------------------------------------------------
-# VISTAS
-# Todas (salvo index, registro y login) exigen estar logueado y tener el permiso
-# correspondiente: login_required + permission_required (403 si no lo tiene).
-# ---------------------------------------------------------------------------
 # Create your views here.
 def index(request):
     return render(request, 'index.html')
 
     # Mostar todas las pistas disponibles de un polideportivo
-@login_required
-@permission_required('sportHub.view_pista', raise_exception=True)
 def pistasDisponibles(request, idPoli, nuevoEstado):
     pistas = Pista.objects.select_related("idPolideportivo").filter(idPolideportivo = idPoli, estado = nuevoEstado)
     return render(request,'pistasDisponibles.html',{'pistas':pistas})
@@ -93,7 +36,7 @@ def pistasDisponibles(request, idPoli, nuevoEstado):
 """
 def pistasDisponibles(request, idPoli, nuevoEstado):
     pistas = Pista.objects.raw(
-        "SELECT pista.*, polideportivo.nombre, usuario.username "
+        "SELECT pista.*, polideportivo.nombre, usuario.nombreUsuario "
         "FROM sportHub_pista pista "
         "INNER JOIN sportHub_polideportivo polideportivo ON pista.idPolideportivo_id = polideportivo.idPolideportivo "
         "LEFT JOIN sportHub_usuario usuario ON pista.idUsuario_id = usuario.idUsuario "
@@ -104,8 +47,6 @@ def pistasDisponibles(request, idPoli, nuevoEstado):
 """
 
     #Mostrar todos los polideportivos que administra un administardor en una ciudad en concreto
-@login_required
-@permission_required('sportHub.view_polideportivo', raise_exception=True)
 def polideportivo(requets, idAdmin, nombreCiudad):
     polideportivo = Polideportivo.objects.select_related('idUsuario', 'idDireccion').filter(idUsuario = idAdmin, idDireccion__ciudad=nombreCiudad)
     return render(requets, 'polideportivo.html', {'polideportivo': polideportivo})
@@ -113,7 +54,7 @@ def polideportivo(requets, idAdmin, nombreCiudad):
 """
 def polideportivo(request, idAdmin, nombreCiudad):
     polideportivo = Polideportivo.objects.raw(
-        "SELECT poli.*, admin.cargo, admin.nivelAcceso, usuario.username, "
+        "SELECT poli.*, admin.cargo, admin.nivelAcceso, usuario.nombreUsuario, "
         "direccion.ciudad, direccion.calleNumero, direccion.codigoPostal "
         "FROM sportHub_polideportivo poli "
         "INNER JOIN sportHub_administrador admin ON poli.idUsuario_id = admin.usuario_ptr_id "
@@ -126,8 +67,6 @@ def polideportivo(request, idAdmin, nombreCiudad):
 """
 
     #Pistas filtradas por tipo y estado
-@login_required
-@permission_required('sportHub.view_pista', raise_exception=True)
 def pistasFiltradas(request, nuevoTipo ,nuevoEstado):
     pistas = Pista.objects.filter(tipo=nuevoTipo,estado=nuevoEstado)
     return render(request,'pistasFiltradas.html', {'pistas':pistas})
@@ -142,8 +81,6 @@ def pistasFiltradas(request, nuevoTipo ,nuevoEstado):
     return render(request, 'pistasFiltradas.html', {'pistas': pistas})
 """
     # Incidencias cuyo titulo o descripcion contenga el texto con sus vistas
-@login_required
-@permission_required('sportHub.view_incidencia', raise_exception=True)
 def pistasConIncidencias(request, texto):
     incidencia = Pista.objects.prefetch_related('incidencias').filter(Q(incidencias__titulo__icontains=texto) | Q(incidencias__descripcion__icontains=texto) )
     return render(request, 'pistasConIncidencias.html', {'incidencia': incidencia, 'texto': texto})
@@ -163,8 +100,6 @@ def pistasConIncidencias(request, texto):
     return render(request, 'pistasConIncidencias.html', {'incidencia': incidencia, 'texto': texto})
 """
     # Incidencia en un año en concreto
-@login_required
-@permission_required('sportHub.view_incidencia', raise_exception=True)
 def incidenciasPorAno(request, ano):
     incidencias = Incidencia.objects.filter(fecha__year=ano).prefetch_related(Prefetch('pistas', queryset=Pista.objects.select_related('idPolideportivo', 'idSistema_Control', 'idUsuario'))).order_by('-fecha')
     return render(request, 'incidenciasPorAno.html', {'incidencias': incidencias,'ano': ano})
@@ -179,8 +114,6 @@ def incidenciasPorAno(request, ano):
 """
 
     # Precio AVG, MAX, MIN y el count de las pistas
-@login_required
-@permission_required('sportHub.view_pista', raise_exception=True)
 def listaPrecios(request):
     precio = Pista.objects.aggregate(Avg("precioHora"), Max("precioHora"), Min("precioHora"), Count("idPista"))
     media = precio["precioHora__avg"]
@@ -200,8 +133,6 @@ def listaPrecios(request):
 
 
     # Incidencias que ningun trabajdor ha resuelto
-@login_required
-@permission_required('sportHub.view_resuelve', raise_exception=True)
 def incidencias_sin_resolver(request):
     incidencias = Incidencia.objects.filter(resolutores__isnull=True)
 
@@ -220,12 +151,7 @@ def incidencias_sin_resolver(request):
     })
 """
     # Notificaciones de un usuario ordenadas por fecha y solo salen los 5 primeros regisros
-@login_required
-@permission_required('sportHub.view_notificacion', raise_exception=True)
 def notificaciones_usuario(request, id):
-    # Cada usuario sólo puede ver SUS notificaciones (el administrador puede ver las de todos)
-    if id != request.user.pk and not request.user.es_administrador:
-        raise PermissionDenied("No puedes ver las notificaciones de otro usuario")
     notificaciones = Notificacion.objects.filter(destinatarios__idUsuario=id).order_by('-fecha_envio')[:5]
     return render(request, 'notificaciones_usuario.html', {
         'notificaciones': notificaciones
@@ -248,8 +174,6 @@ def notificaciones_usuario(request, id):
 """
  
     # Trabajadores que tienen un descuento del 15 % y las incidencias que han ressuelto
-@login_required
-@permission_required('sportHub.view_trabajador', raise_exception=True)
 def trabajadores_descuento(request):
     trabajadores = Trabajador.objects.filter(descuento__porcentaje__lt=15).prefetch_related('incidencias_resueltas')
 
@@ -273,8 +197,6 @@ def trabajadores_descuento(request):
 """
 
     # Mostrar los trabajadores y las incidencias que han resuelto
-@login_required
-@permission_required('sportHub.view_trabajador', raise_exception=True)
 def trabajadores_incidencias(request):
     trabajadores = Trabajador.objects.prefetch_related('incidencias_resueltas')
 
@@ -295,8 +217,6 @@ def trabajadores_incidencias(request):
     })   
 
 """
-@login_required
-@permission_required('sportHub.view_usuario', raise_exception=True)
 def buscar_usuarios(request):
 
     if len(request.GET) > 0:
@@ -312,16 +232,16 @@ def buscar_usuarios(request):
 
             if texto:
                 QSusuarios = QSusuarios.filter(
-                    Q(username__icontains=texto) | Q(first_name__icontains=texto) |
-                    Q(last_name__icontains=texto) | Q(email__icontains=texto))
+                    Q(nombreUsuario__icontains=texto) | Q(nombre__icontains=texto) |
+                    Q(apellidos__icontains=texto) | Q(correoElectronico__icontains=texto))
                 mensaje_busqueda += f"Nombre, apellidos, usuario o correo que contenga: {texto}\n"
 
             if tipo == 'administrador':
                 QSusuarios = QSusuarios.filter(administrador__isnull=False)
             elif tipo == 'trabajador':
                 QSusuarios = QSusuarios.filter(trabajador__isnull=False)
-            elif tipo == 'cliente':
-                QSusuarios = QSusuarios.filter(cliente__isnull=False)
+            elif tipo == 'normal':
+                QSusuarios = QSusuarios.filter(administrador__isnull=True, trabajador__isnull=True)
             if tipo:
                 mensaje_busqueda += f"Tipo de usuario: {tipo}\n"
 
@@ -337,8 +257,6 @@ def buscar_usuarios(request):
 
     return render(request, 'buscar_usuario.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.view_direccion', raise_exception=True)
 def buscar_direcciones(request):
 
     if len(request.GET) > 0:
@@ -372,8 +290,6 @@ def buscar_direcciones(request):
 
     return render(request, 'buscar_direcciones.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.view_incidencia', raise_exception=True)
 def buscar_incidencias(request):
 
     if len(request.GET) > 0:
@@ -382,11 +298,6 @@ def buscar_incidencias(request):
         if formulario.is_valid():
             mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
             QSincidencias = Incidencia.objects.all()
-
-            # Un cliente sólo busca entre las incidencias que ÉL ha reportado
-            if request.user.es_cliente:
-                QSincidencias = QSincidencias.filter(reportada_por=request.user)
-                mensaje_busqueda += "Sólo tus incidencias reportadas\n"
 
             texto = formulario.cleaned_data.get('texto')
             num_pista = formulario.cleaned_data.get('num_pista')
@@ -413,23 +324,14 @@ def buscar_incidencias(request):
 
     return render(request, 'buscar_incidencias.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.view_resuelve', raise_exception=True)
 def buscar_resoluciones(request):
 
-    # Un trabajador sólo puede buscar entre SUS resoluciones
-    solo_propias = request.user.es_trabajador
-
     if len(request.GET) > 0:
-        formulario = BusquedaAvanzadaResuelveForm(request.GET, solo_propias=solo_propias)
+        formulario = BusquedaAvanzadaResuelveForm(request.GET)
 
         if formulario.is_valid():
             mensaje_busqueda = "Se ha buscado por los siguientes valores:\n"
             QSresoluciones = Resuelve.objects.select_related('idUsuario', 'idIncidencia')
-
-            if solo_propias:
-                QSresoluciones = QSresoluciones.filter(idUsuario=request.user.pk)
-                mensaje_busqueda += "Sólo tus resoluciones\n"
 
             texto = formulario.cleaned_data.get('texto')
             trabajador = formulario.cleaned_data.get('trabajador')
@@ -441,7 +343,7 @@ def buscar_resoluciones(request):
 
             if trabajador is not None:
                 QSresoluciones = QSresoluciones.filter(idUsuario=trabajador)
-                mensaje_busqueda += f"Trabajador: {trabajador.username}\n"
+                mensaje_busqueda += f"Trabajador: {trabajador.nombreUsuario}\n"
 
             if fecha_desde is not None:
                 QSresoluciones = QSresoluciones.filter(fecha_resolver__date__gte=fecha_desde)
@@ -451,12 +353,10 @@ def buscar_resoluciones(request):
             return render(request, 'resultado_busqueda_resoluciones.html',
                           {'resoluciones': resoluciones, 'mensaje_busqueda': mensaje_busqueda})
     else:
-        formulario = BusquedaAvanzadaResuelveForm(None, solo_propias=solo_propias)
+        formulario = BusquedaAvanzadaResuelveForm(None)
 
     return render(request, 'buscar_resoluciones.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.view_polideportivo', raise_exception=True)
 def buscar_polideportivos(request):
 
     if len(request.GET) > 0:
@@ -491,8 +391,6 @@ def buscar_polideportivos(request):
 
     return render(request, 'buscar_polideportivos.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.view_trabajador', raise_exception=True)
 def buscar_trabajadores(request):
 
     if len(request.GET) > 0:
@@ -508,8 +406,8 @@ def buscar_trabajadores(request):
 
             if texto:
                 QStrabajadores = QStrabajadores.filter(
-                    Q(username__icontains=texto) | Q(first_name__icontains=texto) |
-                    Q(last_name__icontains=texto) | Q(puesto__icontains=texto))
+                    Q(nombreUsuario__icontains=texto) | Q(nombre__icontains=texto) |
+                    Q(apellidos__icontains=texto) | Q(puesto__icontains=texto))
                 mensaje_busqueda += f"Usuario, nombre, apellidos o puesto que contengan: {texto}\n"
 
             if descuento_activo is not None:
@@ -528,18 +426,27 @@ def buscar_trabajadores(request):
 
     return render(request, 'buscar_trabajadores.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.add_direccion', raise_exception=True)
+def crear_usuario(request):
+
+    if request.method == 'POST':
+        formulario = UsuarioForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = UsuarioForm()
+
+    return render(request, 'crear_usuario.html', {'formulario': formulario})
+
 def crear_direccion(request):
 
     if request.method == 'POST':
         formulario = DireccionForm(request.POST)
 
         if formulario.is_valid():
-            direccion = formulario.save(commit=False)
-            direccion.creado_por = request.user        # usuario de la sesión
-            direccion.save()
-            messages.success(request, "Dirección creada correctamente")
+            formulario.save()
             return redirect('index')
 
     else:
@@ -547,42 +454,27 @@ def crear_direccion(request):
 
     return render(request, 'crear_direccion.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.add_polideportivo', raise_exception=True)
 def crear_polideportivo(request):
-    # El polideportivo lo gestiona el administrador que lo crea (usuario de la sesión)
-    administrador = request.user.get_administrador()
-    if administrador is None:
-        messages.error(request, "Tu cuenta no tiene perfil de administrador de polideportivo")
-        return redirect('index')
 
     if request.method == 'POST':
-        formulario = PolideportivoCrearForm(request.POST, administrador=administrador)
+        formulario = PolideportivoForm(request.POST)
 
         if formulario.is_valid():
-            polideportivo = formulario.save(commit=False)
-            polideportivo.idUsuario = administrador
-            polideportivo.save()
-            messages.success(request, "Polideportivo creado correctamente")
+            formulario.save()
             return redirect('index')
 
     else:
-        formulario = PolideportivoCrearForm(administrador=administrador)
+        formulario = PolideportivoForm()
 
     return render(request, 'crear_polideportivo.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.add_incidencia', raise_exception=True)
 def crear_incidencia(request):
 
     if request.method == 'POST':
         formulario = IncidenciaForm(request.POST)
 
         if formulario.is_valid():
-            incidencia = formulario.save()
-            # Relación "Reporta": la incidencia queda asociada al usuario de la sesión
-            request.user.incidencias_reportadas.add(incidencia)
-            messages.success(request, "Incidencia reportada correctamente")
+            formulario.save()
             return redirect('index')
 
     else:
@@ -590,47 +482,42 @@ def crear_incidencia(request):
 
     return render(request, 'crear_incidencia.html', {'formulario': formulario})
 
-@login_required
-@permission_required('sportHub.add_resuelve', raise_exception=True)
-def crear_resolver_incidencia(request):
-    # Sólo un trabajador resuelve incidencias, y el trabajador es el usuario de la sesión
-    trabajador = request.user.get_trabajador()
-    if trabajador is None:
-        messages.error(request, "Sólo los trabajadores pueden resolver incidencias")
-        return redirect('index')
+def crear_trabajador(request):
 
     if request.method == 'POST':
-        formulario = ResuelveForm(request.POST, trabajador=trabajador)
+        formulario = TrabajadorForm(request.POST)
 
         if formulario.is_valid():
-            resolucion = formulario.save(commit=False)
-            resolucion.idUsuario = trabajador
-            resolucion.save()
-            messages.success(request, "Incidencia marcada como resuelta")
+            formulario.save()
             return redirect('index')
 
     else:
-        # El select de incidencias sólo ofrece las que este trabajador aún no ha resuelto
-        formulario = ResuelveForm(trabajador=trabajador)
+        formulario = TrabajadorForm()
+
+    return render(request, 'crear_trabajador.html', {'formulario': formulario})
+
+def crear_resolver_incidencia(request):
+
+    if request.method == 'POST':
+        formulario = ResuelveForm(request.POST)
+
+        if formulario.is_valid():
+            formulario.save()
+            return redirect('index')
+
+    else:
+        formulario = ResuelveForm()
 
     return render(request, 'crear_resolver_incidencia.html', {'formulario': formulario})
 
 
-@login_required
-@permission_required('sportHub.view_usuario', raise_exception=True)
 def lista_usuarios(request):
     usuarios = Usuario.objects.all()
     return render(request, 'lista_usuarios.html', {'usuarios': usuarios})
 
 
-@login_required
-@permission_required('sportHub.delete_usuario', raise_exception=True)
 def usuario_eliminar(request, usuario_id):
     usuario = get_object_or_404(Usuario, pk=usuario_id)
-
-    if usuario.pk == request.user.pk:
-        messages.error(request, "No puedes eliminar tu propia cuenta")
-        return redirect('lista_usuarios')
 
     if request.method == 'POST':
         descripcion = str(usuario)
@@ -641,15 +528,11 @@ def usuario_eliminar(request, usuario_id):
     formulario = UsuarioEliminarForm(instance=usuario)
     return render(request, 'eliminar_usuario.html', {'formulario': formulario, 'usuario': usuario})
 
-@login_required
-@permission_required('sportHub.view_direccion', raise_exception=True)
 def lista_direcciones(request):
     direcciones = Direccion.objects.all()
     return render(request, 'lista_direcciones.html', {'direcciones': direcciones})
 
 
-@login_required
-@permission_required('sportHub.delete_direccion', raise_exception=True)
 def direccion_eliminar(request, direccion_id):
     direccion = get_object_or_404(Direccion, pk=direccion_id)
 
@@ -662,18 +545,11 @@ def direccion_eliminar(request, direccion_id):
     formulario = DireccionEliminarForm(instance=direccion)
     return render(request, 'eliminar_direccion.html', {'formulario': formulario, 'direccion': direccion})
 
-@login_required
-@permission_required('sportHub.view_resuelve', raise_exception=True)
 def lista_resuelve(request):
     resoluciones = Resuelve.objects.select_related('idUsuario', 'idIncidencia')
-    # Un trabajador sólo ve sus propias resoluciones
-    if request.user.es_trabajador:
-        resoluciones = resoluciones.filter(idUsuario=request.user.pk)
     return render(request, 'lista_resuelve.html', {'resoluciones': resoluciones})
 
 
-@login_required
-@permission_required('sportHub.delete_resuelve', raise_exception=True)
 def resuelve_eliminar(request, resuelve_id):
     resuelve = get_object_or_404(Resuelve, pk=resuelve_id)
 
@@ -686,18 +562,11 @@ def resuelve_eliminar(request, resuelve_id):
     formulario = ResuelveEliminarForm(instance=resuelve)
     return render(request, 'eliminar_resuelve.html', {'formulario': formulario, 'resuelve': resuelve})
 
-@login_required
-@permission_required('sportHub.view_incidencia', raise_exception=True)
 def lista_incidencias(request):
     incidencias = Incidencia.objects.order_by('-fecha')
-    # Un cliente sólo ve las incidencias que él ha reportado
-    if request.user.es_cliente:
-        incidencias = incidencias.filter(reportada_por=request.user)
     return render(request, 'lista_incidencias.html', {'incidencias': incidencias})
 
 
-@login_required
-@permission_required('sportHub.delete_incidencia', raise_exception=True)
 def incidencia_eliminar(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
 
@@ -710,15 +579,11 @@ def incidencia_eliminar(request, incidencia_id):
     formulario = IncidenciaEliminarForm(instance=incidencia)
     return render(request, 'eliminar_incidencia.html', {'formulario': formulario, 'incidencia': incidencia})
 
-@login_required
-@permission_required('sportHub.view_polideportivo', raise_exception=True)
 def lista_polideportivos(request):
     polideportivos = Polideportivo.objects.select_related('idDireccion')
     return render(request, 'lista_polideportivos.html', {'polideportivos': polideportivos})
 
 
-@login_required
-@permission_required('sportHub.delete_polideportivo', raise_exception=True)
 def polideportivo_eliminar(request, polideportivo_id):
     polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
 
@@ -732,15 +597,11 @@ def polideportivo_eliminar(request, polideportivo_id):
     return render(request, 'eliminar_polideportivo.html',
                   {'formulario': formulario, 'polideportivo': polideportivo})
 
-@login_required
-@permission_required('sportHub.view_trabajador', raise_exception=True)
 def lista_trabajadores(request):
     trabajadores = Trabajador.objects.all()
     return render(request, 'lista_trabajadores.html', {'trabajadores': trabajadores})
 
 
-@login_required
-@permission_required('sportHub.delete_trabajador', raise_exception=True)
 def trabajador_eliminar(request, trabajador_id):
     trabajador = get_object_or_404(Trabajador, pk=trabajador_id)
 
@@ -754,8 +615,6 @@ def trabajador_eliminar(request, trabajador_id):
     return render(request, 'eliminar_trabajador.html',
                   {'formulario': formulario, 'trabajador': trabajador})
 
-@login_required
-@permission_required('sportHub.change_usuario', raise_exception=True)
 def actualizar_usuario(request, usuario_id):
     usuario = get_object_or_404(Usuario, pk=usuario_id)
 
@@ -773,8 +632,6 @@ def actualizar_usuario(request, usuario_id):
     'usuario': usuario
 })
 
-@login_required
-@permission_required('sportHub.change_direccion', raise_exception=True)
 def actualizar_direccion(request, direccion_id):
     direccion = get_object_or_404(Direccion, pk=direccion_id)
 
@@ -792,8 +649,6 @@ def actualizar_direccion(request, direccion_id):
     'direccion': direccion
 })
     
-@login_required
-@permission_required('sportHub.change_polideportivo', raise_exception=True)
 def actualizar_polideportivo(request, polideportivo_id):
     polideportivo = get_object_or_404(Polideportivo, pk=polideportivo_id)
 
@@ -810,8 +665,6 @@ def actualizar_polideportivo(request, polideportivo_id):
         'polideportivo': polideportivo
     })
     
-@login_required
-@permission_required('sportHub.change_incidencia', raise_exception=True)
 def actualizar_incidencia(request, incidencia_id):
     incidencia = get_object_or_404(Incidencia, pk=incidencia_id)
 
@@ -828,8 +681,6 @@ def actualizar_incidencia(request, incidencia_id):
         'incidencia': incidencia
     })
 
-@login_required
-@permission_required('sportHub.change_trabajador', raise_exception=True)
 def actualizar_trabajador(request, trabajador_id):
     trabajador = get_object_or_404(Trabajador, pk=trabajador_id)
 
@@ -846,26 +697,16 @@ def actualizar_trabajador(request, trabajador_id):
         'trabajador': trabajador
     })
 
-@login_required
-@permission_required('sportHub.change_resuelve', raise_exception=True)
 def actualizar_resolver(request, resolver_id):
     resolver = get_object_or_404(Resuelve, pk=resolver_id)
 
-    # Un trabajador sólo puede modificar SUS resoluciones; el administrador cualquiera
-    if request.user.es_trabajador:
-        if resolver.idUsuario_id != request.user.pk:
-            raise PermissionDenied("Sólo puedes editar tus propias resoluciones")
-        trabajador = request.user.get_trabajador()
-    else:
-        trabajador = None
-
     if request.method == 'POST':
-        formulario = ResuelveForm(request.POST, instance=resolver, trabajador=trabajador)
+        formulario = ResuelveForm(request.POST, instance=resolver)
         if formulario.is_valid():
             formulario.save()
             return redirect('index')
     else:
-        formulario = ResuelveForm(instance=resolver, trabajador=trabajador)
+        formulario = ResuelveForm(instance=resolver)
 
     return render(request, 'actualizar_resolver.html', {
         'formulario': formulario,
@@ -888,23 +729,15 @@ def mi_error_500(request):
 
 # VISTAS TEMPORALES PARA PROBAR LOS ERRORES
 
-@login_required
-@permission_required('sportHub.view_administrador', raise_exception=True)
 def probar_400(request):
     raise SuspiciousOperation("Prueba intencional del error 400")
 
-@login_required
-@permission_required('sportHub.view_administrador', raise_exception=True)
 def probar_403(request):
     raise PermissionDenied("Prueba intencional del error 403")
 
-@login_required
-@permission_required('sportHub.view_administrador', raise_exception=True)
 def probar_404(request):
     raise Http404("Prueba intencional del error 404")
 
-@login_required
-@permission_required('sportHub.view_administrador', raise_exception=True)
 def probar_500(request):
     resultado = 1 / 0  # Esto fuerza un error 500 
     return render(request, 'inicio.html')

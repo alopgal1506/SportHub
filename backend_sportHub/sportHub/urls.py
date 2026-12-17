@@ -4,9 +4,6 @@ from . import views
 
 urlpatterns = [
    path('', views.index, name='index'),
-   path('registro/', views.registro, name='registro'),
-   path('accounts/login/', views.LoginPersonalizado.as_view(), name='login'),
-   path('accounts/logout/', views.logout_personalizado, name='logout'),
    path('pistas/disponibles/<int:idPoli>/<str:nuevoEstado>/', views.pistasDisponibles, name='pistasDisponibles'),
    path('polideportivo/<int:idAdmin>/<str:nombreCiudad>/', views.polideportivo, name='polideportivo'),
    path('pistas/<str:nuevoTipo>/<str:nuevoEstado>/', views.pistasFiltradas, name='pistasFiltradas'),
@@ -17,9 +14,11 @@ urlpatterns = [
    path('notificaciones/<int:id>/', views.notificaciones_usuario, name='notificaciones_usuario'),
    path('trabajadores/descuento/', views.trabajadores_descuento, name='trabajadores_descuento'),
    path('trabajadores/incidencias/', views.trabajadores_incidencias, name='trabajadores_incidencias'),
+   path('crear_usuario/', views.crear_usuario, name='crear_usuario'),
    path('crear_direccion/', views.crear_direccion, name='crear_direccion'),
    path('crear_polideportivo/', views.crear_polideportivo, name='crear_polideportivo'),
    path('crear_incidencia/', views.crear_incidencia, name='crear_incidencia'),
+   path('crear_trabajador/', views.crear_trabajador, name='crear_trabajador'),
    path('crear_resolver_incidencia/', views.crear_resolver_incidencia, name='crear_resolver_incidencia'),
    path('lista_usuarios/', views.lista_usuarios, name='lista_usuarios'),
    path('eliminar/usuario/<int:usuario_id>/', views.usuario_eliminar, name='usuario_eliminar'),

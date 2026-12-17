@@ -1,236 +1,78 @@
 from datetime import date
 
 from django import forms
-from django.contrib.auth.forms import UserCreationForm
-from django.contrib.auth.models import Group
-from django.db.models import Q
 from django.utils import timezone
 
-from .models import Usuario, Cliente, Direccion, Descuento, Polideportivo, Incidencia, Trabajador, Resuelve
-
-
-# ---------------------------------------------------------------------------
-# Validaciones reutilizables (registro y edición de usuarios)
-# ---------------------------------------------------------------------------
-LETRAS_DNI = 'TRWAGMYFPDXBNJZSQVHLCKE'
-
-
-def validar_dni(dni):
-    """DNI = 8 cifras + letra correcta (módulo 23)."""
-    dni = (dni or '').upper()
-    if len(dni) != 9 or not dni[:8].isdigit() or not dni[8].isalpha():
-        return 'El DNI debe tener 8 números y una letra (ej: 12345678Z)'
-    if LETRAS_DNI[int(dni[:8]) % 23] != dni[8]:
-        return 'La letra del DNI no es correcta'
-    return None
-
-
-def validar_telefono(telefono):
-    if telefono is not None and not (600000000 <= telefono <= 999999999):
-        return 'El teléfono debe tener 9 cifras y empezar por 6, 7, 8 o 9'
-    return None
-
-
-def validar_nombre_propio(valor):
-    if valor and any(c.isdigit() for c in valor):
-        return 'No puede contener números'
-    return None
-
-
-# ---------------------------------------------------------------------------
-# REGISTRO (cliente / trabajador). El administrador no se registra.
-# ---------------------------------------------------------------------------
-class RegistroForm(UserCreationForm):
-    ROLES_REGISTRO = [
-        (Usuario.CLIENTE, 'Cliente'),
-        (Usuario.TRABAJADOR, 'Trabajador'),
-    ]
-
-    rol = forms.ChoiceField(choices=ROLES_REGISTRO, label='Tipo de usuario')
-
-    # Campos exclusivos del CLIENTE
-    fechaNacimiento = forms.DateField(
-        required=False, label='Fecha de nacimiento',
-        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-    )
-    tipoAbono = forms.ChoiceField(
-        required=False, label='Tipo de abono', choices=Cliente.TIPOS_ABONO,
-    )
-
-    # Campos exclusivos del TRABAJADOR
-    puesto = forms.CharField(required=False, max_length=50, label='Puesto')
-    fechaContratacion = forms.DateField(
-        required=False, label='Fecha de contratación',
-        widget=forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
-    )
-    codigoDescuento = forms.CharField(required=False, max_length=20, label='Código de descuento')
-    descuento = forms.ModelChoiceField(
-        required=False, label='Descuento', queryset=Descuento.objects.filter(activo=True),
-    )
-
-    class Meta(UserCreationForm.Meta):
-        model = Usuario
-        fields = ['username', 'first_name', 'last_name', 'email', 'dni', 'telefono']
-        labels = {
-            'username': 'Nombre de usuario',
-            'first_name': 'Nombre',
-            'last_name': 'Apellidos',
-            'email': 'Correo electrónico',
-            'dni': 'DNI',
-            'telefono': 'Teléfono',
-        }
-
-    # Campos obligatorios según el tipo de usuario
-    CAMPOS_CLIENTE = ['fechaNacimiento', 'tipoAbono']
-    CAMPOS_TRABAJADOR = ['puesto', 'fechaContratacion', 'codigoDescuento', 'descuento']
-
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        for nombre in ['first_name', 'last_name', 'dni']:
-            self.fields[nombre].required = True
-        self.fields['descuento'].empty_label = 'Selecciona un descuento'
-
-    def clean(self):
-        super().clean()
-        datos = self.cleaned_data
-        rol = datos.get('rol')
-
-        # --- Validaciones comunes
-        error = validar_dni(datos.get('dni'))
-        if datos.get('dni') and error:
-            self.add_error('dni', error)
-        elif datos.get('dni'):
-            datos['dni'] = datos['dni'].upper()
-
-        error = validar_telefono(datos.get('telefono'))
-        if error:
-            self.add_error('telefono', error)
-
-        for campo in ['first_name', 'last_name']:
-            error = validar_nombre_propio(datos.get(campo))
-            if error:
-                self.add_error(campo, error)
-
-        # --- Validaciones según el tipo de usuario
-        if rol == str(Usuario.CLIENTE):
-            self._validar_cliente(datos)
-        elif rol == str(Usuario.TRABAJADOR):
-            self._validar_trabajador(datos)
-
-        return datos
-
-    def _validar_cliente(self, datos):
-        for campo in self.CAMPOS_CLIENTE:
-            if not datos.get(campo):
-                self.add_error(campo, 'Este campo es obligatorio para los clientes')
-        nacimiento = datos.get('fechaNacimiento')
-        if nacimiento:
-            hoy = date.today()
-            edad = hoy.year - nacimiento.year - ((hoy.month, hoy.day) < (nacimiento.month, nacimiento.day))
-            if nacimiento > hoy:
-                self.add_error('fechaNacimiento', 'La fecha de nacimiento no puede ser futura')
-            elif edad < 16:
-                self.add_error('fechaNacimiento', 'Debes tener al menos 16 años para registrarte')
-
-    def _validar_trabajador(self, datos):
-        for campo in self.CAMPOS_TRABAJADOR:
-            if not datos.get(campo):
-                self.add_error(campo, 'Este campo es obligatorio para los trabajadores')
-
-        puesto = datos.get('puesto')
-        if puesto and any(c.isdigit() for c in puesto):
-            self.add_error('puesto', 'El puesto no puede contener números')
-
-        contratacion = datos.get('fechaContratacion')
-        if contratacion and contratacion > date.today():
-            self.add_error('fechaContratacion', 'La fecha de contratación no puede ser futura')
-
-        codigo = datos.get('codigoDescuento')
-        if codigo:
-            if len(codigo) < 4 or ' ' in codigo:
-                self.add_error('codigoDescuento', 'El código debe tener al menos 4 caracteres y no contener espacios')
-            elif Trabajador.objects.filter(codigoDescuento=codigo).exists():
-                self.add_error('codigoDescuento', 'Ya existe un trabajador con ese código de descuento')
-
-    def save(self, commit=True):
-        """Crea el modelo que corresponde al tipo de usuario y le asigna su grupo."""
-        datos = self.cleaned_data
-        comunes = dict(
-            username=datos['username'],
-            first_name=datos['first_name'],
-            last_name=datos['last_name'],
-            email=datos['email'],
-            dni=datos['dni'],
-            telefono=datos.get('telefono'),
-        )
-        if datos['rol'] == str(Usuario.CLIENTE):
-            usuario = Cliente(
-                fechaNacimiento=datos['fechaNacimiento'],
-                tipoAbono=datos['tipoAbono'],
-                **comunes,
-            )
-            nombre_grupo = 'clientes'
-        else:
-            usuario = Trabajador(
-                puesto=datos['puesto'],
-                fechaContratacion=datos['fechaContratacion'],
-                codigoDescuento=datos['codigoDescuento'],
-                descuento=datos['descuento'],
-                **comunes,
-            )
-            nombre_grupo = 'trabajadores'
-
-        usuario.set_password(datos['password1'])
-        usuario.save()
-        grupo, _ = Group.objects.get_or_create(name=nombre_grupo)
-        usuario.groups.add(grupo)
-        return usuario
-
-
-# ---------------------------------------------------------------------------
-# Edición / baja de usuarios (administrador)
-# ---------------------------------------------------------------------------
-CAMPOS_USUARIO = ['username', 'first_name', 'last_name', 'email', 'dni', 'telefono', 'fechaAlta']
-LABELS_USUARIO = {
-    'username': 'Nombre de usuario',
-    'first_name': 'Nombre',
-    'last_name': 'Apellidos',
-    'email': 'Correo Electrónico',
-    'dni': 'DNI',
-    'telefono': 'Número de teléfono',
-    'fechaAlta': 'Fecha de Alta',
-}
+from .models import Usuario, Direccion, Polideportivo, Incidencia, Trabajador, Resuelve
 
 
 class UsuarioForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = CAMPOS_USUARIO
-        labels = LABELS_USUARIO
+        fields = [
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+        ]
+        labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
+        }
         widgets = {
+            'contrasenia': forms.PasswordInput(),
             'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Al editar, la contraseña no es obligatoria
+        if self.instance.pk:
+            self.fields['contrasenia'].required = False
+            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
+
+    # Conservamos la contraseña anterior
+    def clean_contrasenia(self):
+        contrasenia = self.cleaned_data.get('contrasenia')
+        if not contrasenia and self.instance.pk:
+            return self.instance.contrasenia
+        return contrasenia
 
     def clean(self):
         super().clean()
 
+        nombreUsuario = self.cleaned_data.get('nombreUsuario')
+        correo = self.cleaned_data.get('correoElectronico')
         dni = self.cleaned_data.get('dni')
-        error = validar_dni(dni)
-        if dni and error:
-            self.add_error('dni', error)
 
-        error = validar_telefono(self.cleaned_data.get('telefono'))
-        if error:
-            self.add_error('telefono', error)
+        # Comprobamos que no exista otro usuario con ese nombre de usuario
+        usuarioNombre = Usuario.objects.filter(nombreUsuario=nombreUsuario).first()
+        if (not (usuarioNombre is None
+                 or (not self.instance is None and usuarioNombre.pk == self.instance.pk))):
+            self.add_error('nombreUsuario', 'Ya existe un usuario con ese nombre de usuario')
 
-        # Comprobamos que no exista otro usuario con ese nombre de usuario / correo / DNI
-        for campo, mensaje in [('username', 'Ya existe un usuario con ese nombre de usuario'),
-                               ('email', 'Ya existe un usuario con ese correo'),
-                               ('dni', 'Ya existe un usuario con ese DNI')]:
-            valor = self.cleaned_data.get(campo)
-            if valor and Usuario.objects.filter(**{campo: valor}).exclude(pk=self.instance.pk).exists():
-                self.add_error(campo, mensaje)
+        # Comprobamos que no exista otro usuario con ese correo
+        usuarioCorreo = Usuario.objects.filter(correoElectronico=correo).first()
+        if (not (usuarioCorreo is None
+                 or (not self.instance is None and usuarioCorreo.pk == self.instance.pk))):
+            self.add_error('correoElectronico', 'Ya existe un usuario con ese correo')
+
+        # Comprobamos que no exista otro usuario con ese DNI
+        usuarioDni = Usuario.objects.filter(dni=dni).first()
+        if (not (usuarioDni is None
+                 or (not self.instance is None and usuarioDni.pk == self.instance.pk))):
+            self.add_error('dni', 'Ya existe un usuario con ese DNI')
 
         return self.cleaned_data
 
@@ -239,9 +81,28 @@ class UsuarioEliminarForm(forms.ModelForm):
 
     class Meta:
         model = Usuario
-        fields = CAMPOS_USUARIO
-        labels = LABELS_USUARIO
+        fields = [
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+        ]
+        labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
+        }
         widgets = {
+            'contrasenia': forms.PasswordInput(),
             'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
 
@@ -357,30 +218,6 @@ class PolideportivoForm(forms.ModelForm):
         return self.cleaned_data
 
 
-class PolideportivoCrearForm(PolideportivoForm):
-    """Crear polideportivo: el administrador sale de la SESIÓN (no se elige) y
-    el select de direcciones sólo muestra las direcciones creadas por ese
-    usuario que todavía no tienen polideportivo."""
-
-    class Meta(PolideportivoForm.Meta):
-        fields = ['nombre', 'descripcion', 'hora_apertura', 'hora_cierre', 'idDireccion']
-
-    def __init__(self, *args, **kwargs):
-        self.administrador = kwargs.pop('administrador')
-        super().__init__(*args, **kwargs)
-        self.fields['idDireccion'].queryset = Direccion.objects.filter(
-            creado_por=self.administrador, polideportivo__isnull=True
-        )
-        self.fields['idDireccion'].empty_label = 'Selecciona una de tus direcciones'
-
-    def clean(self):
-        super().clean()
-        # idUsuario es OneToOne: un administrador sólo puede gestionar un polideportivo
-        if Polideportivo.objects.filter(idUsuario=self.administrador).exists():
-            raise forms.ValidationError('Ya gestionas un polideportivo; un administrador sólo puede tener uno.')
-        return self.cleaned_data
-
-
 class PolideportivoEliminarForm(forms.ModelForm):
 
     class Meta:
@@ -479,21 +316,58 @@ class IncidenciaEliminarForm(forms.ModelForm):
             campo.disabled = True
 
 class TrabajadorForm(forms.ModelForm):
-    """Edición de un trabajador por el administrador (la contraseña no se toca aquí)."""
 
     class Meta:
         model = Trabajador
-        fields = CAMPOS_USUARIO + ['codigoDescuento', 'puesto', 'fechaContratacion', 'descuento']
-        labels = dict(LABELS_USUARIO, **{
+        fields = [
+            # campos de usuario
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+            # campos de trabajador
+            'codigoDescuento',
+            'puesto',
+            'fechaContratacion',
+            'descuento',
+        ]
+        labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
             'codigoDescuento': 'Código de descuento',
             'puesto': 'Puesto',
             'fechaContratacion': 'Fecha de contratación',
             'descuento': 'Descuento',
-        })
+        }
         widgets = {
+            'contrasenia': forms.PasswordInput(),
             'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Al editar, la contraseña no es obligatoria
+        if self.instance.pk:
+            self.fields['contrasenia'].required = False
+            self.fields['contrasenia'].help_text = "Déjala vacía para no cambiarla"
+
+    # Conservamos la contraseña anterior
+    def clean_contrasenia(self):
+        contrasenia = self.cleaned_data.get('contrasenia')
+        if not contrasenia and self.instance.pk:
+            return self.instance.contrasenia
+        return contrasenia
 
     def clean(self):
         super().clean()
@@ -503,14 +377,6 @@ class TrabajadorForm(forms.ModelForm):
         fecha = self.cleaned_data.get('fechaContratacion')
         fechaAlta = self.cleaned_data.get('fechaAlta')
         descuento = self.cleaned_data.get('descuento')
-
-        dni = self.cleaned_data.get('dni')
-        if dni and validar_dni(dni):
-            self.add_error('dni', validar_dni(dni))
-
-        error = validar_telefono(self.cleaned_data.get('telefono'))
-        if error:
-            self.add_error('telefono', error)
 
         # El código no puede estar repetido en otro trabajador
         if codigo:
@@ -534,8 +400,8 @@ class TrabajadorForm(forms.ModelForm):
         if fecha and fechaAlta and fecha < fechaAlta:
             self.add_error('fechaContratacion', 'No puede ser anterior a la fecha de alta del usuario')
 
-        # El descuento asignado debe estar activo (salvo que ya lo tuviera)
-        if descuento and not descuento.activo and descuento.pk != self.instance.descuento_id:
+        # El descuento asignado debe estar activo
+        if descuento and not descuento.activo:
             self.add_error('descuento', 'El descuento seleccionado no está activo')
 
         return self.cleaned_data
@@ -545,14 +411,38 @@ class TrabajadorEliminarForm(forms.ModelForm):
 
     class Meta:
         model = Trabajador
-        fields = CAMPOS_USUARIO + ['codigoDescuento', 'puesto', 'fechaContratacion', 'descuento']
-        labels = dict(LABELS_USUARIO, **{
+        fields = [
+            # campos de usuario
+            'nombreUsuario',
+            'nombre',
+            'apellidos',
+            'correoElectronico',
+            'dni',
+            'contrasenia',
+            'telefono',
+            'fechaAlta',
+            # campos de trabajador
+            'codigoDescuento',
+            'puesto',
+            'fechaContratacion',
+            'descuento',
+        ]
+        labels = {
+            'nombreUsuario': 'Nombre de usuario',
+            'nombre': 'Nombre',
+            'apellidos': 'Apellidos',
+            'correoElectronico': 'Correo Electrónico',
+            'dni': 'DNI',
+            'contrasenia': 'Contraseña',
+            'telefono': 'Número de teléfono',
+            'fechaAlta': 'Fecha de Alta',
             'codigoDescuento': 'Código de descuento',
             'puesto': 'Puesto',
             'fechaContratacion': 'Fecha de contratación',
             'descuento': 'Descuento aplicado',
-        })
+        }
         widgets = {
+            'contrasenia': forms.PasswordInput(),
             'fechaAlta': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
             'fechaContratacion': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
@@ -563,9 +453,6 @@ class TrabajadorEliminarForm(forms.ModelForm):
             campo.disabled = True
 
 class ResuelveForm(forms.ModelForm):
-    """Si se le pasa `trabajador` (el usuario de la sesión):
-       - el campo Trabajador desaparece y se usa el de la sesión,
-       - el select de incidencias sólo muestra las que ESE trabajador aún no ha resuelto."""
 
     class Meta:
         model = Resuelve
@@ -587,24 +474,10 @@ class ResuelveForm(forms.ModelForm):
             'observaciones': forms.Textarea(attrs={'rows': 3}),
         }
 
-    def __init__(self, *args, **kwargs):
-        self.trabajador = kwargs.pop('trabajador', None)
-        super().__init__(*args, **kwargs)
-        if self.trabajador is not None:
-            del self.fields['idUsuario']
-            pendientes = Incidencia.objects.exclude(resolutores=self.trabajador)
-            if self.instance.pk:
-                # al editar también debe aparecer la incidencia ya elegida
-                pendientes = Incidencia.objects.filter(
-                    Q(pk=self.instance.idIncidencia_id) | ~Q(resolutores=self.trabajador)
-                )
-            self.fields['idIncidencia'].queryset = pendientes.distinct()
-            self.fields['idIncidencia'].empty_label = 'Selecciona una incidencia pendiente'
-
     def clean(self):
         super().clean()
 
-        trabajador = self.trabajador or self.cleaned_data.get('idUsuario')
+        trabajador = self.cleaned_data.get('idUsuario')
         incidencia = self.cleaned_data.get('idIncidencia')
         fecha = self.cleaned_data.get('fecha_resolver')
         observaciones = self.cleaned_data.get('observaciones')
@@ -668,7 +541,7 @@ class BusquedaAvanzadaUsuarioForm(forms.Form):
         ('', 'Todos'),
         ('administrador', 'Administrador'),
         ('trabajador', 'Trabajador'),
-        ('cliente', 'Cliente'),
+        ('normal', 'Usuario normal'),
     ]
 
     texto = forms.CharField(
@@ -818,13 +691,6 @@ class BusquedaAvanzadaResuelveForm(forms.Form):
         widget=forms.DateInput(attrs={'type': 'date'}),
     )
 
-    def __init__(self, *args, **kwargs):
-        # Si quien busca es un trabajador sólo ve sus resoluciones: no puede elegir trabajador
-        self.solo_propias = kwargs.pop('solo_propias', False)
-        super().__init__(*args, **kwargs)
-        if self.solo_propias:
-            del self.fields['trabajador']
-
     def clean(self):
         super().clean()
 
@@ -835,8 +701,7 @@ class BusquedaAvanzadaResuelveForm(forms.Form):
         # 1) Ningún campo es obligatorio, pero hay que rellenar al menos uno
         if not texto and trabajador is None and fecha_desde is None:
             self.add_error('texto', 'Introduce al menos un valor para buscar.')
-            if 'trabajador' in self.fields:
-                self.add_error('trabajador', 'Introduce al menos un valor para buscar.')
+            self.add_error('trabajador', 'Introduce al menos un valor para buscar.')
             self.add_error('fecha_desde', 'Introduce al menos un valor para buscar.')
 
         # 2) Si se escribe un texto, mínimo 3 caracteres
