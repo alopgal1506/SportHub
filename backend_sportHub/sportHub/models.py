@@ -131,7 +131,7 @@ class Polideportivo(models.Model):
     idUsuario = models.OneToOneField(Administrador, on_delete=models.CASCADE, related_name='polideportivo')
     # 1:1  Localiza
     idDireccion = models.OneToOneField(Direccion, on_delete=models.CASCADE, related_name='polideportivo')
-
+    creado_por = models.ForeignKey('Usuario', on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
     def __str__(self):
         return f"{self.nombre} ({self.hora_apertura:%H:%M}-{self.hora_cierre:%H:%M})"
 

@@ -523,7 +523,7 @@ def crear_incidencia(request):
     return render(request, 'crear_incidencia.html', {'formulario': formulario})
 
 
-permission_required('sportHub.add_trabajador')
+@permission_required('sportHub.add_trabajador')
 def crear_trabajador(request):
     if request.method == 'POST':
         formulario = TrabajadorForm(request.POST)
